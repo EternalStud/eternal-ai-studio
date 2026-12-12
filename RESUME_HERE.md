@@ -132,6 +132,11 @@
      - Pushed `Decode Systems` description, keywords, `country="IN"`, and `defaultLanguage="hi"` via `channels.update`.
      - Generated `800×800` avatar (`assets/decode_systems_avatar.png`) and `2560×1440` banner (`assets/decode_systems_banner.png`) and documented full pipeline in `docs/CHANNEL_DECODE_SYSTEMS.md`.
      - Stage-uploaded Episode #1 (`v2`) onto `decode_systems` as a `private` draft: **Video ID `Dd3bUHJ73VU`** (`https://www.youtube.com/watch?v=Dd3bUHJ73VU`).
-3. **Immediate Next Actions:**
+3. **UDISE+ GP/EP/FP Bulk Automation `v4` Master (COMPLETE & Staged on `Eternal Student`):**
+   - **Output:** `output/udise_gp_ep_fp_update_master.mp4` (`42.25 MB`, `1920×1080 @ 30fps`, `391.95s` / `6m 31.9s`, `-14.0 LUFS`, `-1.3 dBFS` true peak; rendered on Google Colab T4 via `colab` CLI; 100% raw voice omitted and replaced with 22 `ChatterboxMultilingualTTS` Hindi beats cloned from `Notebook LLM hindi`; includes CS teachers mission infographic, Why Google Colab explanation, zoomed 3-part Cookie + URL walkthrough, and verified PII blurs).
+   - **Staged `private` draft on `Eternal Student` (`UCU7tyDOES8n9XqIDJ86gSrQ`):** **Video ID `ppLszlxlRuA`** (`https://www.youtube.com/watch?v=ppLszlxlRuA`).
+   - **YouTube OAuth Fix (`automation/youtube_bridge.py`):** Handled `RefreshError` (`invalid_grant`) gracefully by re-triggering interactive OAuth consent (`prompt="select_account consent"`), isolated `eternal_student` token to `credentials/token_eternal_student.json`, and published Google Cloud OAuth app to stop 7-day refresh token expiry.
+4. **Immediate Next Actions:**
+   - Review & publish `ppLszlxlRuA` on **Eternal Student** (`@Etrnll0v`), and refresh `decode_systems` token once via `.venv/bin/python automation/youtube_bridge.py auth --channel decode_systems`.
    - Complete the one-time 15-second YouTube Studio UI update on `UCqhU754GdfiB-1IVQFmem6g` (Name → `Decode Systems`, Handle → `@decodesystems_in`, upload `decode_systems_avatar.png` + `decode_systems_banner.png`), then set `Dd3bUHJ73VU` to Public.
    - Produce **Episode #2** (`16:9` 6-min Deep Dive + paired 2-min Short hook per `docs/CHANNEL_DECODE_SYSTEMS.md`) to start stacking watch hours + subscribers together.

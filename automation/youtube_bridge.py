@@ -81,6 +81,7 @@ def _save_registry(reg: dict) -> None:
 
 
 def _get_oauth_creds(alias: str, force_reauth: bool = False):
+    from google.auth.exceptions import GoogleAuthError, RefreshError
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
@@ -89,14 +90,27 @@ def _get_oauth_creds(alias: str, force_reauth: bool = False):
     reg = _load_registry()
     entry = reg.get(alias, {})
     tok_path = Path(entry.get("token_file") or (CREDS_DIR / f"token_{alias}.json"))
+    if tok_path == LEGACY_TOKEN and alias != "default_profile" and (force_reauth or alias == "eternal_student"):
+        tok_path = CREDS_DIR / f"token_{alias}.json"
 
     creds = None
     if tok_path.exists() and not force_reauth:
         creds = Credentials.from_authorized_user_file(str(tok_path), SCOPES)
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token and not force_reauth:
+    if creds and creds.expired and creds.refresh_token and not force_reauth:
+        try:
             creds.refresh(Request())
-        else:
+        except (RefreshError, GoogleAuthError) as exc:
+            print(f"Saved token for '{alias}' expired/revoked ({exc}); launching browser OAuth login...")
+            creds = None
+
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(Request())
+            except (RefreshError, GoogleAuthError) as exc:
+                print(f"Saved token for '{alias}' expired/revoked ({exc}); launching browser OAuth login...")
+                creds = None
+        if not creds or not creds.valid:
             secret_path = _find_client_secret()
             flow = InstalledAppFlow.from_client_secrets_file(str(secret_path), SCOPES)
             creds = flow.run_local_server(port=0, prompt="select_account consent")
@@ -334,7 +348,7 @@ def main() -> None:
     elif args.cmd == "public-audit":
         cmd_public_audit(args.channel_url, args.limit)
     elif args.cmd == "auth":
-        _get_oauth_creds(args.channel, force_reauth=args.force)
+        _get_oauth_creds(args.channel, force_reauth=True)
     elif args.cmd == "analytics":
         cmd_analytics(args.channel, args.days)
     elif args.cmd == "latest":
