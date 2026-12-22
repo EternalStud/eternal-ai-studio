@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Kohinoor Devanagari", sans-serif;
+    background: #060D1B;
+    color: #FFFFFF;
+  }
+  body.hud-mode { background: transparent !important; }
+  body.hud-mode #bg-layer, body.hud-mode #stage { display: none !important; }
+
+  #bg-layer {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(circle at 78% 22%, rgba(34, 197, 94, 0.14) 0%, transparent 45%),
+      radial-gradient(circle at 18% 72%, rgba(56, 189, 248, 0.12) 0%, transparent 45%),
+      linear-gradient(145deg, #050B16 0%, #09172A 55%, #071222 100%);
+  }
+  #bg-layer::after {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  #stage {
+    position: absolute; inset: 0; z-index: 1;
+    width: 1920px; height: 1080px;
+  }
+
+  /* Persistent Studio HUD Chrome */
+  #hud {
+    position: absolute; inset: 0; z-index: 10; pointer-events: none;
+  }
+  .top-bar {
+    position: absolute; top: 26px; left: 48px; right: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .pill-kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(7, 17, 34, 0.88);
+    border: 2px solid rgba(34, 197, 94, 0.65);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    font-size: 20px; font-weight: 900; letter-spacing: 1px; color: #86EFAC;
+    text-transform: uppercase;
+  }
+  .pill-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #22C55E; box-shadow: 0 0 12px #22C55E;
+  }
+  .pill-right {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(7, 17, 34, 0.88);
+    border: 2px solid rgba(250, 204, 21, 0.6);
+    font-size: 20px; font-weight: 900; letter-spacing: 0.8px; color: #FDE047;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  }
+
+  /* Bottom Caption Zone */
+  .caption-wrap {
+    position: absolute; left: 86px; right: 86px; bottom: 30px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .caption-box {
+    max-width: 1620px;
+    padding: 14px 30px;
+    border-radius: 16px;
+    background: rgba(5, 11, 22, 0.90);
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    font-family: "Kohinoor Devanagari", -apple-system, sans-serif;
+    font-size: 32px; font-weight: 700; line-height: 1.32;
+    color: #F8FAFC; text-align: center;
+  }
+  .progress-rail {
+    width: 100%; height: 5px; border-radius: 999px;
+    background: rgba(148,163,184,0.22); overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #22C55E 0%, #FACC15 100%);
+    box-shadow: 0 0 12px rgba(34,197,94,0.65);
+  }
+
+  /* Floating Callout in HUD mode for real screen-recording beats */
+  #hud-callout {
+    display: none;
+    position: absolute; left: 48px; bottom: 132px;
+    padding: 12px 24px; border-radius: 14px;
+    background: rgba(10, 22, 42, 0.94);
+    border: 2px solid #FACC15;
+    color: #FDE047; font-size: 24px; font-weight: 800;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+  }
+  body.hud-mode #hud-callout.show { display: inline-flex; align-items: center; gap: 10px; }
+
+  /* Reusable Scene Primitives */
+  .scene {
+    position: absolute; inset: 0;
+    display: none; overflow: hidden;
+  }
+  .scene.active { display: block; }
+
+  .glass-card {
+    background: rgba(10, 22, 42, 0.88);
+    border: 2px solid rgba(148, 163, 184, 0.28);
+    border-radius: 22px;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.55);
+  }
+
+  .title-main {
+    font-size: 56px; font-weight: 900; letter-spacing: -1.2px; line-height: 1.08;
+    text-shadow: 0 6px 24px rgba(0,0,0,0.7);
+  }
+  .sub-main {
+    font-size: 26px; font-weight: 600; color: #CBD5E1; line-height: 1.35;
+  }
+  .green { color: #4ADE80; }
+  .gold { color: #FACC15; }
+  .sky { color: #38BDF8; }
+  .red { color: #F87171; }
+
+  /* ---------------- B01: Full-Bleed Real Lab Photo Hook ---------------- */
+  .b01-img-wrap {
+    position: absolute; inset: 0; overflow: hidden;
+  }
+  .b01-img {
+    width: 100%; height: 100%; object-fit: cover;
+    transform-origin: 50% 55%;
+    filter: saturate(1.15) contrast(1.08) brightness(1.12);
+  }
+  .b01-vignette {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(5,11,22,0.74) 0%, rgba(5,11,22,0.10) 36%, rgba(5,11,22,0.18) 64%, rgba(5,11,22,0.88) 100%),
+      radial-gradient(circle at 50% 52%, transparent 45%, rgba(5,11,22,0.58) 100%);
+  }
+  .b01-hero {
+    position: absolute; left: 86px; right: 86px; top: 155px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px;
+  }
+  .b01-badges {
+    position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%);
+    display: flex; gap: 28px;
+  }
+  .stat-pill {
+    padding: 20px 36px; border-radius: 20px;
+    background: rgba(6, 15, 30, 0.90);
+    border: 2px solid rgba(34, 197, 94, 0.6);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.6);
+    text-align: center; min-width: 250px;
+  }
+  .stat-pill .num { font-size: 54px; font-weight: 900; line-height: 1; }
+  .stat-pill .lbl { font-size: 19px; font-weight: 800; color: #94A3B8; letter-spacing: 1.4px; margin-top: 8px; }
+
+  /* ---------------- B02: Split Proof (Real Veyon Screen + Lab Row) ---------------- */
+  .b02-grid {
+    position: absolute; left: 68px; right: 68px; top: 112px; bottom: 156px;
+    display: grid; grid-template-columns: 1.22fr 0.78fr; gap: 34px;
+  }
+  .b02-left, .b02-right { display: flex; flex-direction: column; gap: 18px; }
+  .photo-frame {
+    position: relative; border-radius: 20px; overflow: hidden;
+    border: 2.5px solid #22C55E;
+    box-shadow: 0 0 36px rgba(34,197,94,0.22), 0 22px 50px rgba(0,0,0,0.6);
+    background: #050B16;
+  }
+  .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .live-chip {
+    position: absolute; top: 16px; left: 16px;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(5, 46, 22, 0.92); border: 2px solid #4ADE80;
+    color: #86EFAC; font-size: 19px; font-weight: 900; letter-spacing: 0.8px;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .b02-kpi {
+    padding: 18px 24px; border-radius: 16px;
+    background: rgba(10, 22, 42, 0.92);
+    border: 2px solid rgba(56, 189, 248, 0.35);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .b02-kpi .k-lbl { font-size: 21px; font-weight: 700; color: #CBD5E1; }
+  .b02-kpi .k-val { font-size: 28px; font-weight: 900; }
+
+  /* ---------------- B03: 7-Pillar Roadmap ---------------- */
+  .b03-wrap {
+    position: absolute; left: 72px; right: 72px; top: 112px; bottom: 158px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .b03-head { text-align: center; }
+  .pillar-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px;
+  }
+  .pillar-grid.row2 {
+    grid-template-columns: repeat(3, 1fr); max-width: 1340px; margin: 0 auto; width: 100%;
+  }
+  .pillar-card {
+    padding: 26px 24px; border-radius: 20px;
+    background: rgba(10, 22, 42, 0.86);
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    display: flex; flex-direction: column; gap: 10px;
+    transition: none;
+  }
+  .p-num { font-size: 20px; font-weight: 900; letter-spacing: 1.5px; color: #64748B; }
+  .p-title { font-size: 30px; font-weight: 900; color: #F8FAFC; line-height: 1.15; }
+  .p-desc { font-size: 19px; color: #94A3B8; font-weight: 600; line-height: 1.3; }
+  .p-bar { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.18); margin-top: 8px; overflow: hidden; }
+  .p-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22C55E, #4ADE80); }
+
+  /* ---------------- B04: LAN Topology Canvas ---------------- */
+  .canvas-full { position: absolute; left: 60px; right: 60px; top: 106px; bottom: 152px; }
+
+  /* ---------------- B05: Account Separation ---------------- */
+  .b05-wrap {
+    position: absolute; left: 76px; right: 76px; top: 120px; bottom: 162px;
+    display: flex; flex-direction: column; gap: 26px;
+  }
+  .b05-cols { flex: 1; display: grid; grid-template-columns: 1fr 120px 1fr; gap: 24px; align-items: stretch; }
+  .acct-card { padding: 38px 36px; border-radius: 26px; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+  .acct-admin { background: rgba(42, 31, 8, 0.88); border: 3px solid #FACC15; box-shadow: 0 0 40px rgba(250,204,21,0.18); }
+  .acct-stud { background: rgba(8, 30, 56, 0.90); border: 3px solid #38BDF8; box-shadow: 0 0 40px rgba(56,189,248,0.18); }
+  .acct-tag { font-size: 20px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
+  .acct-title { font-size: 46px; font-weight: 900; margin-top: 8px; }
+  .perm-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-radius: 14px;
+    background: rgba(5, 11, 22, 0.72); border: 1.5px solid rgba(148,163,184,0.22);
+    font-size: 24px; font-weight: 700;
+  }
+  .badge-ok { padding: 6px 14px; border-radius: 8px; background: #16A34A; color: #FFF; font-size: 19px; font-weight: 900; }
+  .badge-no { padding: 6px 14px; border-radius: 8px; background: #DC2626; color: #FFF; font-size: 19px; font-weight: 900; }
+
+  /* ---------------- B06: GPEDIT Restrictions ---------------- */
+  .b06-wrap {
+    position: absolute; left: 76px; right: 76px; top: 118px; bottom: 160px;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center;
+  }
+  .term-card {
+    background: #0A1120; border: 2px solid #38BDF8; border-radius: 22px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .term-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px; background: #111C33; border-bottom: 1px solid rgba(148,163,184,0.2);
+    font-size: 19px; font-weight: 800; color: #94A3B8;
+  }
+  .dot-mac { width: 13px; height: 13px; border-radius: 50%; }
+  .term-body { padding: 30px; display: flex; flex-direction: column; gap: 18px; font-family: "SF Mono", Menlo, monospace; }
+  .term-line { font-size: 25px; color: #E2E8F0; line-height: 1.4; }
+  .lock-stack { display: flex; flex-direction: column; gap: 20px; }
+  .lock-card {
+    padding: 26px 28px; border-radius: 20px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(148,163,184,0.28);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .lock-card .l-title { font-size: 29px; font-weight: 900; }
+  .lock-card .l-sub { font-size: 19px; color: #94A3B8; margin-top: 6px; font-weight: 600; }
+  .lock-state {
+    padding: 10px 20px; border-radius: 12px;
+    font-size: 21px; font-weight: 900; letter-spacing: 0.6px; white-space: nowrap;
+  }
+
+  /* ---------------- B12: Student PC 3-Step Setup ---------------- */
+  .b12-wrap {
+    position: absolute; left: 68px; right: 68px; top: 116px; bottom: 158px;
+    display: flex; flex-direction: column; gap: 24px;
+  }
+  .b12-cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .step-card {
+    padding: 28px; border-radius: 24px;
+    background: rgba(10, 22, 42, 0.92);
+    border: 2.5px solid rgba(148,163,184,0.28);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  }
+  .step-badge {
+    display: inline-block; width: fit-content;
+    padding: 7px 16px; border-radius: 999px;
+    font-size: 18px; font-weight: 900; letter-spacing: 1px;
+  }
+  .chk-box {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px; border-radius: 14px;
+    font-size: 25px; font-weight: 800;
+  }
+  .chk-on { background: rgba(6, 78, 59, 0.55); border: 2px solid #22C55E; color: #86EFAC; }
+  .chk-off { background: rgba(127, 29, 29, 0.52); border: 2px solid #EF4444; color: #FCA5A5; }
+
+  /* ---------------- B13: Live 14-PC Veyon Control Deck ---------------- */
+  .b13-wrap {
+    position: absolute; left: 68px; right: 68px; top: 112px; bottom: 156px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .veyon-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 14px 22px; border-radius: 18px;
+    background: rgba(10, 22, 42, 0.95); border: 2px solid rgba(148,163,184,0.3);
+  }
+  .v-btn {
+    flex: 1; text-align: center; padding: 13px 16px; border-radius: 12px;
+    background: rgba(30, 41, 59, 0.85); border: 2px solid rgba(148,163,184,0.22);
+    font-size: 21px; font-weight: 900; color: #94A3B8; letter-spacing: 0.4px;
+  }
+  .monitor-grid {
+    flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
+  }
+  .mon {
+    position: relative; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(145deg, #0D2A4E 0%, #071931 100%);
+    border: 2.5px solid #334155;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px;
+  }
+  .mon-screen {
+    flex: 1; border-radius: 8px;
+    background: radial-gradient(circle at 50% 45%, #1D6FA5 0%, #0F3E6E 48%, #09203C 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 900; color: #FFFFFF; text-align: center;
+    margin-bottom: 8px; padding: 8px;
+  }
+  .mon-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 16px; font-weight: 800; color: #CBD5E1;
+  }
+
+  /* ---------------- B15: Software Stack ---------------- */
+  .b15-wrap {
+    position: absolute; left: 72px; right: 72px; top: 122px; bottom: 160px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 22px;
+  }
+  .sw-grid {
+    flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; align-items: stretch;
+  }
+  .sw-card {
+    padding: 36px 24px; border-radius: 22px;
+    background: rgba(10, 22, 42, 0.92);
+    border: 2px solid rgba(56, 189, 248, 0.35);
+    display: flex; flex-direction: column; justify-content: center; gap: 34px; align-items: center; text-align: center;
+  }
+  .sw-icon {
+    width: 96px; height: 96px; border-radius: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px; font-weight: 900; color: #FFF;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+  }
+  .sw-name { font-size: 27px; font-weight: 900; color: #F8FAFC; line-height: 1.2; }
+  .sw-sub { font-size: 18px; font-weight: 600; color: #94A3B8; }
+  .sw-prog { width: 100%; height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; }
+  .sw-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22C55E, #86EFAC); }
+  .sw-status { font-size: 18px; font-weight: 900; letter-spacing: 0.6px; }
+
+  /* ---------------- B16: Grand Finale Outro ---------------- */
+  .b16-wrap {
+    position: absolute; left: 72px; right: 72px; top: 112px; bottom: 158px;
+    display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 36px; align-items: center;
+  }
+  .b16-checklist { display: flex; flex-direction: column; gap: 11px; }
+  .b16-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 22px; border-radius: 14px;
+    background: rgba(6, 78, 59, 0.36); border: 2px solid rgba(34, 197, 94, 0.55);
+    font-size: 24px; font-weight: 800; color: #ECFDF5;
+  }
+  .sub-cta {
+    margin-top: 10px; padding: 20px 30px; border-radius: 18px;
+    background: linear-gradient(90deg, #16A34A 0%, #22C55E 100%);
+    color: #052E16; font-size: 30px; font-weight: 900; text-align: center;
+    box-shadow: 0 0 36px rgba(34,197,94,0.45);
+  }
+</style>
+</head>
+<body>
+  <div id="bg-layer"></div>
+
+  <div id="stage">
+    <!-- B01: Hook -->
+    <section class="scene" id="sc-b01">
+      <div class="b01-img-wrap">
+        <img class="b01-img" id="b01-img" src="../build/veyon_ict_lab/assets/lab_mid_room.png" />
+      </div>
+      <div class="b01-vignette"></div>
+      <div class="b01-hero">
+        <div class="title-main" style="font-size:74px;">ZERO TO <span class="green">SMART ICT LAB</span></div>
+        <div class="sub-main" style="font-size:34px; color:#FDE047; font-weight:800;">बिना महँगे प्रोजेक्टर के — पूरी क्लास पर 100% कंट्रोल</div>
+      </div>
+      <div class="b01-badges" id="b01-badges">
+        <div class="stat-pill"><div class="num green">15</div><div class="lbl">CONNECTED PCs</div></div>
+        <div class="stat-pill" style="border-color:#FACC15;"><div class="num gold">1</div><div class="lbl">TEACHER MASTER</div></div>
+        <div class="stat-pill" style="border-color:#38BDF8;"><div class="num sky">₹0</div><div class="lbl">SOFTWARE COST</div></div>
+      </div>
+    </section>
+
+    <!-- B02: Split Proof -->
+    <section class="scene" id="sc-b02">
+      <div class="b02-grid">
+        <div class="b02-left">
+          <div class="photo-frame" style="flex:1;">
+            <img id="b02-top" src="../build/veyon_ict_lab/assets/lab_top_veyon.png" />
+            <div class="live-chip"><span class="pill-dot"></span><span>REAL LAB • 14 LIVE SCREENS</span></div>
+          </div>
+        </div>
+        <div class="b02-right">
+          <div class="photo-frame" style="flex:1; border-color:#38BDF8;">
+            <img id="b02-bot" src="../build/veyon_ict_lab/assets/lab_bot_row.png" />
+          </div>
+          <div class="b02-kpi" id="b02-k1"><span class="k-lbl">Software License</span><span class="k-val green">₹0 FREE</span></div>
+          <div class="b02-kpi" id="b02-k2"><span class="k-lbl">Projector Required?</span><span class="k-val gold">NO • DEMO MODE</span></div>
+          <div class="b02-kpi" id="b02-k3"><span class="k-lbl">Teacher Control</span><span class="k-val sky">1-CLICK ALL 14</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B03: 7-Pillar Roadmap -->
+    <section class="scene" id="sc-b03">
+      <div class="b03-wrap">
+        <div class="b03-head">
+          <div class="title-main">7-STEP <span class="green">SMART ICT LAB</span> BLUEPRINT</div>
+          <div class="sub-main" style="margin-top:8px;">एक साधारण कमरे से सुरक्षित, स्ट्रक्चर्ड और स्मार्ट कंप्यूटर लैब तक</div>
+        </div>
+        <div class="pillar-grid" id="p-row1"></div>
+        <div class="pillar-grid row2" id="p-row2"></div>
+      </div>
+    </section>
+
+    <!-- B04: LAN Topology Canvas -->
+    <section class="scene" id="sc-b04">
+      <canvas id="cv-b04" class="canvas-full" width="1800" height="822"></canvas>
+    </section>
+
+    <!-- B05: Admin vs Student Separation -->
+    <section class="scene" id="sc-b05">
+      <div class="b05-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">PILLAR 02: <span class="gold">ADMIN</span> vs <span class="sky">STUDENT</span> ACCOUNTS</div>
+          <div class="sub-main">हर PC पर 2 अलग Windows Accounts = ज़ीरो वायरस और ज़ीरो सेटिंग्स डैमेज</div>
+        </div>
+        <div class="b05-cols">
+          <div class="acct-card acct-admin" id="b05-admin">
+            <div>
+              <div class="acct-tag gold">🔐 TEACHER ONLY • PASSWORD LOCKED</div>
+              <div class="acct-title gold">ADMIN ACCOUNT</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="perm-row"><span>Install Software & Updates</span><span class="badge-ok">ALLOWED ✓</span></div>
+              <div class="perm-row"><span>Configure Veyon & Keys</span><span class="badge-ok">ALLOWED ✓</span></div>
+              <div class="perm-row"><span>Change Network & GPO</span><span class="badge-ok">ALLOWED ✓</span></div>
+              <div class="perm-row"><span>Shared Folder Permissions</span><span class="badge-ok">FULL CTRL ✓</span></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#64748B;">VS</div>
+          <div class="acct-card acct-stud" id="b05-stud">
+            <div>
+              <div class="acct-tag sky">👩‍🎓 DAILY PRACTICE • STANDARD USER</div>
+              <div class="acct-title sky">STUDENT ACCOUNT</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="perm-row"><span>Install Unknown Apps / Exe</span><span class="badge-no">BLOCKED ✕</span></div>
+              <div class="perm-row"><span>Delete System / Lab Files</span><span class="badge-no">BLOCKED ✕</span></div>
+              <div class="perm-row"><span>Office, Typing, Python, VS Code</span><span class="badge-ok">ALLOWED ✓</span></div>
+              <div class="perm-row"><span>Save Work to Z:\Submissions</span><span class="badge-ok">ALLOWED ✓</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B06: GPEDIT Restrictions -->
+    <section class="scene" id="sc-b06">
+      <div class="b06-wrap">
+        <div class="term-card">
+          <div class="term-bar">
+            <span class="dot-mac" style="background:#EF4444;"></span>
+            <span class="dot-mac" style="background:#F59E0B;"></span>
+            <span class="dot-mac" style="background:#22C55E;"></span>
+            <span style="margin-left:10px;">Local Group Policy Editor • gpedit.msc</span>
+          </div>
+          <div class="term-body" id="b06-term">
+            <div class="term-line sky">&gt; Win + R → gpedit.msc</div>
+            <div class="term-line" style="color:#94A3B8;font-size:21px;">User Configuration → Administrative Templates → Control Panel</div>
+            <div style="margin-top:8px;padding:22px;border-radius:14px;background:rgba(34,197,94,0.12);border:2px solid #22C55E;" id="b06-policy">
+              <div style="font-size:21px;color:#86EFAC;font-weight:800;">SETTING:</div>
+              <div style="font-size:28px;color:#FFF;font-weight:900;margin-top:6px;">Prohibit access to Control Panel and PC settings</div>
+              <div style="margin-top:14px;display:inline-block;padding:8px 20px;border-radius:10px;background:#16A34A;color:#FFF;font-size:22px;font-weight:900;" id="b06-enable-badge">● ENABLED</div>
+            </div>
+            <div class="term-line gold" style="font-size:22px;">Tip: Folder Right-Click → Properties → Security → NTFS Deny</div>
+          </div>
+        </div>
+        <div class="lock-stack">
+          <div class="lock-card" id="b06-c1">
+            <div><div class="l-title">Control Panel</div><div class="l-sub">No accidental uninstalls</div></div>
+            <div class="lock-state" id="b06-s1">OPEN</div>
+          </div>
+          <div class="lock-card" id="b06-c2">
+            <div><div class="l-title">PC Settings & Network</div><div class="l-sub">IP, DNS & wallpaper safe</div></div>
+            <div class="lock-state" id="b06-s2">OPEN</div>
+          </div>
+          <div class="lock-card" id="b06-c3">
+            <div><div class="l-title">Sensitive Folders (NTFS)</div><div class="l-sub">Private drives hidden/locked</div></div>
+            <div class="lock-state" id="b06-s3">OPEN</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B07: OpenDNS Filtering Canvas -->
+    <section class="scene" id="sc-b07">
+      <canvas id="cv-b07" class="canvas-full" width="1800" height="822"></canvas>
+    </section>
+
+    <!-- B12: Student PC 3-Step Setup -->
+    <section class="scene" id="sc-b12">
+      <div class="b12-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">STUDENT PC SETUP: <span class="green">JUST 3 STEPS</span> (2 MINS / PC)</div>
+          <div class="sub-main">Master PC से अलग सिर्फ़ एक बड़ा अंतर — Student PC पर Veyon Master UNCHECK करें!</div>
+        </div>
+        <div class="b12-cols">
+          <div class="step-card" id="b12-s1">
+            <div>
+              <span class="step-badge" style="background:rgba(56,189,248,0.18);border:2px solid #38BDF8;color:#7DD3FC;">STEP 01 • INSTALL</span>
+              <div style="font-size:34px;font-weight:900;margin-top:14px;">Run Same Setup</div>
+              <div style="font-size:20px;color:#94A3B8;margin-top:6px;">veyon-win64-setup.exe</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="chk-box chk-on">☑ Veyon Service</div>
+              <div class="chk-box chk-off" id="b12-uncheck">☒ Veyon Master (UNCHECK!)</div>
+            </div>
+            <div style="font-size:19px;color:#FCA5A5;font-weight:700;">Students cannot control other PCs</div>
+          </div>
+
+          <div class="step-card" id="b12-s2">
+            <div>
+              <span class="step-badge" style="background:rgba(250,204,21,0.18);border:2px solid #FACC15;color:#FDE047;">STEP 02 • PUBLIC KEY</span>
+              <div style="font-size:34px;font-weight:900;margin-top:14px;">Import Public Key</div>
+              <div style="font-size:20px;color:#94A3B8;margin-top:6px;">Configurator → Authentication keys</div>
+            </div>
+            <div style="padding:20px;border-radius:16px;background:#0F1D36;border:2px dashed #FACC15;text-align:center;">
+              <div style="font-size:34px;">🔑</div>
+              <div style="font-size:22px;font-weight:900;color:#FDE047;margin-top:6px;">public_key.pem</div>
+              <div style="font-size:18px;color:#86EFAC;font-weight:800;margin-top:8px;" id="b12-imp-txt">USB → Import Key</div>
+            </div>
+            <div style="font-size:19px;color:#86EFAC;font-weight:700;">Never copy private_key.pem!</div>
+          </div>
+
+          <div class="step-card" id="b12-s3">
+            <div>
+              <span class="step-badge" style="background:rgba(34,197,94,0.18);border:2px solid #22C55E;color:#86EFAC;">STEP 03 • APPLY & PORT</span>
+              <div style="font-size:34px;font-weight:900;margin-top:14px;">Allow & Connect</div>
+              <div style="font-size:20px;color:#94A3B8;margin-top:6px;">Click Apply → Service Restarts</div>
+            </div>
+            <div style="padding:22px;border-radius:16px;background:rgba(6,78,59,0.45);border:2px solid #22C55E;text-align:center;">
+              <div style="font-size:20px;color:#BBF7D0;font-weight:800;">WINDOWS FIREWALL</div>
+              <div style="font-size:48px;font-weight:900;color:#4ADE80;margin:6px 0;">PORT 11100</div>
+              <div style="display:inline-block;padding:6px 16px;border-radius:8px;background:#16A34A;color:#FFF;font-size:19px;font-weight:900;">ALLOW TCP ✓</div>
+            </div>
+            <div style="font-size:19px;color:#CBD5E1;font-weight:700;">Instantly appears on Master PC</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B13: Live 14-Monitor Veyon Master Control Deck -->
+    <section class="scene" id="sc-b13">
+      <div class="b13-wrap">
+        <div class="veyon-toolbar">
+          <div class="v-btn" id="vb-mon">📡 MONITORING</div>
+          <div class="v-btn" id="vb-demo">🖥 DEMO BROADCAST</div>
+          <div class="v-btn" id="vb-lock">🔒 LOCK ALL</div>
+          <div class="v-btn" id="vb-ctrl">🎮 REMOTE CTRL</div>
+          <div class="v-btn" id="vb-pwr">⏻ POWER OFF</div>
+        </div>
+        <div class="monitor-grid" id="mon-grid"></div>
+      </div>
+    </section>
+
+    <!-- B14: Shared Folder Sync Canvas -->
+    <section class="scene" id="sc-b14">
+      <canvas id="cv-b14" class="canvas-full" width="1800" height="822"></canvas>
+    </section>
+
+    <!-- B15: Software Stack -->
+    <section class="scene" id="sc-b15">
+      <div class="b15-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">PILLAR 07: <span class="sky">ESSENTIAL</span> SOFTWARE STACK</div>
+          <div class="sub-main">Student Account लॉक करने से पहले Admin Account से एक बार Install करें</div>
+        </div>
+        <div class="sw-grid" id="sw-grid"></div>
+      </div>
+    </section>
+
+    <!-- B16: Grand Finale Outro -->
+    <section class="scene" id="sc-b16">
+      <div class="b16-wrap">
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="photo-frame" style="height:410px;">
+            <img src="../build/veyon_ict_lab/assets/lab_mid_room.png" />
+            <div class="live-chip"><span class="pill-dot"></span><span>YOUR SMART ICT LAB BLUEPRINT</span></div>
+          </div>
+          <div class="glass-card" style="padding:20px 26px;text-align:center;border-color:#FACC15;">
+            <div style="font-size:26px;font-weight:900;color:#FDE047;">💬 Comment: आपके स्कूल लैब में कितने PC हैं?</div>
+            <div style="font-size:20px;font-weight:700;color:#CBD5E1;margin-top:6px;">Telegram Support: t.me/eternalstudentcode</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="title-main" style="font-size:48px;">ALL 7 PILLARS <span class="green">COMPLETE ✓</span></div>
+          <div class="b16-checklist" id="b16-list"></div>
+          <div class="sub-cta" id="b16-cta">ETERNAL STUDENT • SUBSCRIBE & SHARE ✓</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Persistent HUD Layer (also used solo when ?hud=1) -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="pill-kicker"><span class="pill-dot"></span><span id="hud-kicker">SMART ICT LAB</span></div>
+      <div class="pill-right" id="hud-right">ETERNAL STUDENT</div>
+    </div>
+    <div id="hud-callout"></div>
+    <div class="caption-wrap">
+      <div class="caption-box" id="hud-cap"></div>
+      <div class="progress-rail"><div class="progress-bar" id="hud-prog"></div></div>
+    </div>
+  </div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+if (params.get("hud") === "1") {
+  document.body.classList.add("hud-mode");
+}
+
+const PILLARS = [
+  ["01", "Stable LAN", "16-Port Switch + PC_Lab_01..14"],
+  ["02", "Admin + Student", "Password-locked Teacher Account"],
+  ["03", "Restrictions", "gpedit.msc + NTFS Deny Lock"],
+  ["04", "OpenDNS Filter", "208.67.222.123 FamilyShield"],
+  ["05", "Veyon Master", "100% Free Live Lab Control"],
+  ["06", "Shared Folder", "Z:\\ Read-Only Notes + Submit"],
+  ["07", "Software Stack", "Office, Typing, Python, VS Code"],
+];
+
+const SW_APPS = [
+  { icon: "W", col: "#2563EB", name: "MS Office /\nLibreOffice", sub: "Docs, Sheets & Slides" },
+  { icon: "Az", col: "#D97706", name: "Typing\nMaster", sub: "Speed & Accuracy" },
+  { icon: "Py", col: "#16A34A", name: "Python +\nVS Code", sub: "Coding & Scratch" },
+  { icon: "Go", col: "#0EA5E9", name: "Clean\nBrowser", sub: "Safe OpenDNS Filtered" },
+  { icon: "▶", col: "#DC2626", name: "VLC & PDF\nReader", sub: "Offline Lab Media" },
+];
+
+// Build static DOM elements once
+(function buildDOM() {
+  const r1 = document.getElementById("p-row1");
+  const r2 = document.getElementById("p-row2");
+  PILLARS.forEach((p, idx) => {
+    const el = document.createElement("div");
+    el.className = "pillar-card";
+    el.id = `pil-${idx}`;
+    el.innerHTML = `<div class="p-num" id="piln-${idx}">PILLAR ${p[0]}</div>
+      <div class="p-title">${p[1]}</div>
+      <div class="p-desc">${p[2]}</div>
+      <div class="p-bar"><div class="p-fill" id="pilf-${idx}"></div></div>`;
+    (idx < 4 ? r1 : r2).appendChild(el);
+  });
+
+  const mg = document.getElementById("mon-grid");
+  const allNodes = ["TEACHER"].concat(Array.from({length: 14}, (_, i) => `Lab${String(i+1).padStart(2,"0")}`));
+  allNodes.forEach((nm, i) => {
+    const el = document.createElement("div");
+    el.className = "mon";
+    el.id = `mon-${i}`;
+    el.innerHTML = `<div class="mon-screen" id="mons-${i}">${nm === "TEACHER" ? "MASTER" : "Win 11"}</div>
+      <div class="mon-foot"><span>${nm === "TEACHER" ? "TEACHER PC" : "PC_" + nm}</span><span id="mond-${i}" class="green">●</span></div>`;
+    mg.appendChild(el);
+  });
+
+  const swg = document.getElementById("sw-grid");
+  SW_APPS.forEach((a, i) => {
+    const el = document.createElement("div");
+    el.className = "sw-card";
+    el.id = `swc-${i}`;
+    el.innerHTML = `<div class="sw-icon" style="background:${a.col};">${a.icon}</div>
+      <div><div class="sw-name">${a.name.replace(/\n/g,"<br>")}</div><div class="sw-sub" style="margin-top:8px;">${a.sub}</div></div>
+      <div style="width:100%;display:flex;flex-direction:column;gap:8px;">
+        <div class="sw-prog"><div class="sw-fill" id="swf-${i}"></div></div>
+        <div class="sw-status" id="sws-${i}">QUEUED</div>
+      </div>`;
+    swg.appendChild(el);
+  });
+
+  const bl = document.getElementById("b16-list");
+  PILLARS.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "b16-item";
+    el.id = `fin-${i}`;
+    el.innerHTML = `<span>${p[0]}. ${p[1]} — <span style="color:#86EFAC;font-weight:600;font-size:20px;">${p[2]}</span></span><span class="green">✓</span>`;
+    bl.appendChild(el);
+  });
+})();
+
+let DOC = { total_ms: 10000, beats: [] };
+
+function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+function easeOut(t) { return 1 - Math.pow(1 - clamp(t), 3); }
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ---------- Canvas B04: LAN Topology ----------
+function renderB04(p, tSec) {
+  const cv = document.getElementById("cv-b04");
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "900 50px -apple-system, sans-serif";
+  ctx.fillText("PILLAR 01: STABLE ETHERNET LAN TOPOLOGY", W / 2, 58);
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "700 24px -apple-system, sans-serif";
+  ctx.fillText("Wi-Fi lags with 15 screens  •  Wired Gigabit Switch = Instant Zero-Lag Control", W / 2, 96);
+
+  const mX = 900, mY = 200;
+  const sX = 900, sY = 368;
+
+  // Student node grid (2 rows x 7)
+  const nodes = [];
+  for (let i = 0; i < 14; i++) {
+    const r = i < 7 ? 0 : 1;
+    const c = i % 7;
+    nodes.push({ x: 180 + c * 240, y: 545 + r * 140, lbl: `PC_Lab_${String(i+1).padStart(2,"0")}`, i });
+  }
+
+  // Cables Master -> Switch
+  ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(mX, mY + 46); ctx.lineTo(sX, sY - 40); ctx.stroke();
+
+  // Cables Switch -> 14 Nodes
+  nodes.forEach((n) => {
+    const lit = p > 0.14 + n.i * 0.04;
+    ctx.strokeStyle = lit ? "rgba(34,197,94,0.85)" : "rgba(100,116,139,0.35)";
+    ctx.lineWidth = lit ? 4 : 2.5;
+    ctx.beginPath(); ctx.moveTo(sX, sY + 40);
+    ctx.bezierCurveTo(sX, sY + 110, n.x, n.y - 95, n.x, n.y - 38);
+    ctx.stroke();
+
+    // Animated packet
+    if (lit) {
+      const u = (tSec * 0.9 + n.i * 0.17) % 1;
+      const px = sX + (n.x - sX) * u;
+      const py = (sY + 40) + (n.y - 38 - (sY + 40)) * u;
+      ctx.fillStyle = "#86EFAC";
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  // Master PC Box
+  drawRoundedRect(ctx, mX - 210, mY - 48, 420, 94, 18);
+  ctx.fillStyle = "#0D2440"; ctx.fill();
+  ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = "#FDE047"; ctx.font = "900 28px -apple-system, sans-serif";
+  ctx.fillText("TEACHER MASTER PC", mX, mY - 4);
+  ctx.fillStyle = "#CBD5E1"; ctx.font = "700 18px -apple-system, sans-serif";
+  ctx.fillText("Static Hostname  •  Cat6 LAN", mX, mY + 26);
+
+  // Switch Box
+  drawRoundedRect(ctx, sX - 250, sY - 40, 500, 80, 16);
+  ctx.fillStyle = "#06362A"; ctx.fill();
+  ctx.strokeStyle = "#22C55E"; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.fillStyle = "#86EFAC"; ctx.font = "900 26px -apple-system, sans-serif";
+  ctx.fillText("16-PORT GIGABIT SWITCH", sX, sY + 2);
+  ctx.fillStyle = "#E2E8F0"; ctx.font = "700 17px -apple-system, sans-serif";
+  ctx.fillText("1000 Mbps Local Backbone • Zero Wi-Fi Drop", sX, sY + 26);
+
+  // 14 Student PCs
+  nodes.forEach((n) => {
+    const lit = p > 0.14 + n.i * 0.04;
+    drawRoundedRect(ctx, n.x - 86, n.y - 38, 172, 76, 14);
+    ctx.fillStyle = lit ? "#0A2B26" : "#111C33"; ctx.fill();
+    ctx.strokeStyle = lit ? "#22C55E" : "#475569"; ctx.lineWidth = lit ? 3 : 2; ctx.stroke();
+    ctx.fillStyle = lit ? "#FFFFFF" : "#94A3B8"; ctx.font = "900 20px -apple-system, sans-serif";
+    ctx.fillText(n.lbl, n.x, n.y - 3);
+    ctx.fillStyle = lit ? "#4ADE80" : "#64748B"; ctx.font = "800 15px -apple-system, sans-serif";
+    ctx.fillText(lit ? "PRIVATE • OK ✓" : "CONNECTING...", n.x, n.y + 22);
+  });
+
+  // Left & Right info pills
+  const pubDone = p > 0.52;
+  drawRoundedRect(ctx, 56, 172, 390, 96, 18);
+  ctx.fillStyle = "rgba(10,22,42,0.92)"; ctx.fill();
+  ctx.strokeStyle = pubDone ? "#22C55E" : "#F59E0B"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#94A3B8"; ctx.font = "800 18px -apple-system, sans-serif";
+  ctx.fillText("WINDOWS NETWORK PROFILE", 251, 206);
+  ctx.fillStyle = pubDone ? "#4ADE80" : "#FDE047"; ctx.font = "900 28px -apple-system, sans-serif";
+  ctx.fillText(pubDone ? "PUBLIC → PRIVATE ✓" : "SWITCH TO PRIVATE", 251, 246);
+
+  drawRoundedRect(ctx, W - 446, 172, 390, 96, 18);
+  ctx.fillStyle = "rgba(10,22,42,0.92)"; ctx.fill();
+  ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#94A3B8"; ctx.font = "800 18px -apple-system, sans-serif";
+  ctx.fillText("WHY HOSTNAME > IP?", W - 251, 206);
+  ctx.fillStyle = "#7DD3FC"; ctx.font = "900 24px -apple-system, sans-serif";
+  ctx.fillText("DHCP IP बदल जाए, पर नाम वही!", W - 251, 246);
+}
+
+// ---------- Canvas B07: OpenDNS FamilyShield ----------
+function renderB07(p, tSec) {
+  const cv = document.getElementById("cv-b07");
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#FFFFFF"; ctx.font = "900 50px -apple-system, sans-serif";
+  ctx.fillText("PILLAR 04: FREE INTERNET FILTERING (OPENDNS)", W / 2, 58);
+  ctx.fillStyle = "#94A3B8"; ctx.font = "700 24px -apple-system, sans-serif";
+  ctx.fillText("Set once on Lab Router → All 15 PCs automatically protected!", W / 2, 96);
+
+  // Router DNS Box (Center)
+  drawRoundedRect(ctx, 640, 210, 520, 390, 28);
+  ctx.fillStyle = "#0B1E36"; ctx.fill();
+  ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = "#38BDF8"; ctx.font = "900 24px -apple-system, sans-serif";
+  ctx.fillText("LAB ROUTER • DNS SHIELD", 900, 266);
+  ctx.fillStyle = "#F8FAFC"; ctx.font = "900 32px -apple-system, sans-serif";
+  ctx.fillText("OpenDNS FamilyShield", 900, 314);
+
+  drawRoundedRect(ctx, 690, 355, 420, 74, 14);
+  ctx.fillStyle = "rgba(34,197,94,0.16)"; ctx.fill();
+  ctx.strokeStyle = "#22C55E"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = "#86EFAC"; ctx.font = "900 30px monospace";
+  ctx.fillText("208.67.222.123", 900, 403);
+
+  drawRoundedRect(ctx, 690, 448, 420, 74, 14);
+  ctx.fillStyle = "rgba(34,197,94,0.16)"; ctx.fill();
+  ctx.strokeStyle = "#22C55E"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = "#86EFAC"; ctx.font = "900 30px monospace";
+  ctx.fillText("208.67.220.123", 900, 496);
+
+  ctx.fillStyle = "#FDE047"; ctx.font = "800 20px -apple-system, sans-serif";
+  ctx.fillText("100% FREE • ZERO SOFTWARE ON PCs", 900, 565);
+
+  // Left: Student PC Queries
+  drawRoundedRect(ctx, 70, 275, 340, 260, 22);
+  ctx.fillStyle = "#0F1D36"; ctx.fill();
+  ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; ctx.font = "900 30px -apple-system, sans-serif";
+  ctx.fillText("15 LAB PCs", 240, 338);
+  ctx.fillStyle = "#94A3B8"; ctx.font = "700 22px -apple-system, sans-serif";
+  ctx.fillText("Web Requests →", 240, 385);
+  ctx.fillStyle = "#38BDF8"; ctx.font = "800 21px monospace";
+  ctx.fillText("DHCP Auto DNS", 240, 430);
+  ctx.fillStyle = "#4ADE80"; ctx.font = "800 20px -apple-system, sans-serif";
+  ctx.fillText("No Bypass Possible", 240, 478);
+
+  // Animated query lanes
+  const lanes = [
+    { y: 245, label: "ncert.nic.in", ok: true },
+    { y: 345, label: "python.org", ok: true },
+    { y: 445, label: "adult / malware", ok: false },
+    { y: 545, label: "unsafe / phishing", ok: false },
+  ];
+  lanes.forEach((ln, i) => {
+    // Line left -> router
+    ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(410, ln.y); ctx.lineTo(640, ln.y); ctx.stroke();
+    // Moving dot left -> router
+    const u = (tSec * 0.55 + i * 0.27) % 1;
+    const dx = 410 + (640 - 410) * u;
+    ctx.fillStyle = ln.ok ? "#4ADE80" : "#F87171";
+    ctx.beginPath(); ctx.arc(dx, ln.y, 9, 0, Math.PI * 2); ctx.fill();
+
+    // Right side outcome box
+    drawRoundedRect(ctx, 1340, ln.y - 36, 390, 72, 14);
+    ctx.fillStyle = ln.ok ? "rgba(6,78,59,0.58)" : "rgba(127,29,29,0.58)"; ctx.fill();
+    ctx.strokeStyle = ln.ok ? "#22C55E" : "#EF4444"; ctx.lineWidth = 3; ctx.stroke();
+
+    // Connector router -> outcome
+    ctx.strokeStyle = ln.ok ? "#22C55E" : "#EF4444";
+    ctx.setLineDash(ln.ok ? [] : [10, 10]); ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(1160, ln.y); ctx.lineTo(ln.ok ? 1340 : 1260, ln.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (ln.ok) {
+      const u2 = (tSec * 0.55 + i * 0.27) % 1;
+      ctx.fillStyle = "#4ADE80";
+      ctx.beginPath(); ctx.arc(1160 + 180 * u2, ln.y, 8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = "#EF4444"; ctx.font = "900 34px -apple-system, sans-serif";
+      ctx.fillText("✕", 1280, ln.y + 12);
+    }
+
+    ctx.fillStyle = ln.ok ? "#86EFAC" : "#FCA5A5"; ctx.font = "900 24px monospace";
+    ctx.fillText(ln.ok ? `${ln.label}  ✓` : `${ln.label}  BLOCKED`, 1535, ln.y + 9);
+  });
+
+  // Bottom tip banner
+  drawRoundedRect(ctx, 350, 680, 1100, 74, 16);
+  ctx.fillStyle = "rgba(15,23,42,0.92)"; ctx.fill();
+  ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = "#FDE047"; ctx.font = "800 24px -apple-system, sans-serif";
+  ctx.fillText("Bonus: SafeSearch ON + Student Account cannot edit DNS settings!", W / 2, 726);
+}
+
+// ---------- Canvas B14: Shared Folder System ----------
+function renderB14(p, tSec) {
+  const cv = document.getElementById("cv-b14");
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#FFFFFF"; ctx.font = "900 50px -apple-system, sans-serif";
+  ctx.fillText("PILLAR 06: CENTRAL SHARED FOLDER (NO PEN DRIVES!)", W / 2, 58);
+  ctx.fillStyle = "#94A3B8"; ctx.font = "700 24px -apple-system, sans-serif";
+  ctx.fillText("Teacher PC \\\\MASTER-PC\\LabShare  →  Mapped as Z:\\ Drive on every Student PC", W / 2, 96);
+
+  // Master Share Box
+  drawRoundedRect(ctx, 110, 185, 580, 480, 26);
+  ctx.fillStyle = "#0B1E36"; ctx.fill();
+  ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = "#FDE047"; ctx.font = "900 30px -apple-system, sans-serif";
+  ctx.fillText("TEACHER MASTER PC", 400, 245);
+  ctx.fillStyle = "#94A3B8"; ctx.font = "700 21px monospace";
+  ctx.fillText("\\\\MASTER-PC\\LabShare", 400, 282);
+
+  // Notes Read-Only Subfolder
+  drawRoundedRect(ctx, 160, 325, 480, 130, 18);
+  ctx.fillStyle = "rgba(14,165,233,0.16)"; ctx.fill();
+  ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#7DD3FC"; ctx.font = "900 28px -apple-system, sans-serif";
+  ctx.fillText("📁 Notes & Assignments", 400, 378);
+  ctx.fillStyle = "#E0F2FE"; ctx.font = "800 20px -apple-system, sans-serif";
+  ctx.fillText("READ-ONLY  •  Copy OK, Delete BLOCKED 🔒", 400, 418);
+
+  // Submissions Read-Write Subfolder
+  drawRoundedRect(ctx, 160, 485, 480, 130, 18);
+  ctx.fillStyle = "rgba(34,197,94,0.16)"; ctx.fill();
+  ctx.strokeStyle = "#22C55E"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#86EFAC"; ctx.font = "900 28px -apple-system, sans-serif";
+  ctx.fillText("📥 Student Submissions", 400, 538);
+  ctx.fillStyle = "#DCFCE7"; ctx.font = "800 20px -apple-system, sans-serif";
+  ctx.fillText("READ + WRITE  •  Roll No. Folders ✓", 400, 578);
+
+  // Right: 4 representative Student PC Z: Drives
+  const pcs = [205, 345, 485, 625];
+  pcs.forEach((py, i) => {
+    const lbl = i === 3 ? "PC_Lab_14  (Z:\\)" : `PC_Lab_0${i+1}  (Z:\\)`;
+    drawRoundedRect(ctx, 1210, py - 45, 470, 90, 18);
+    ctx.fillStyle = "#0F1D36"; ctx.fill();
+    ctx.strokeStyle = "#4ADE80"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#FFFFFF"; ctx.font = "900 26px -apple-system, sans-serif";
+    ctx.fillText(lbl, 1445, py - 3);
+    ctx.fillStyle = "#94A3B8"; ctx.font = "700 18px -apple-system, sans-serif";
+    ctx.fillText("Zero USB Virus Risk • Instant Access", 1445, py + 26);
+
+    // Blue outbound lane (Notes)
+    ctx.strokeStyle = "rgba(56,189,248,0.6)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(640, 390); ctx.lineTo(1210, py - 14); ctx.stroke();
+    const u1 = (tSec * 0.65 + i * 0.21) % 1;
+    ctx.fillStyle = "#38BDF8";
+    ctx.beginPath(); ctx.arc(640 + 570 * u1, 390 + (py - 14 - 390) * u1, 8, 0, Math.PI * 2); ctx.fill();
+
+    // Green inbound lane (Submissions)
+    ctx.strokeStyle = "rgba(34,197,94,0.6)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(1210, py + 16); ctx.lineTo(640, 550); ctx.stroke();
+    const u2 = (tSec * 0.55 + i * 0.24) % 1;
+    ctx.fillStyle = "#4ADE80";
+    ctx.beginPath(); ctx.arc(1210 - 570 * u2, (py + 16) + (550 - (py + 16)) * u2, 8, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Middle floating legend (clamped radius r=27 so arcs never invert!)
+  drawRoundedRect(ctx, 795, 210, 310, 54, 27);
+  ctx.fillStyle = "rgba(8,47,73,0.92)"; ctx.fill();
+  ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#7DD3FC"; ctx.font = "900 18px -apple-system, sans-serif";
+  ctx.fillText("NOTES OUT  →  Z:\\", 950, 243);
+
+  drawRoundedRect(ctx, 795, 608, 310, 54, 27);
+  ctx.fillStyle = "rgba(6,78,59,0.92)"; ctx.fill();
+  ctx.strokeStyle = "#22C55E"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#86EFAC"; ctx.font = "900 18px -apple-system, sans-serif";
+  ctx.fillText("←  HOMEWORK IN", 950, 641);
+}
+
+window.initDoc = function(manifest) {
+  DOC = manifest || DOC;
+};
+
+window.seekToMs = function(ms) {
+  const beats = DOC.beats || [];
+  let active = beats[beats.length - 1];
+  for (const b of beats) {
+    if (ms >= b.start_ms && ms <= b.end_ms + 300) { active = b; break; }
+  }
+  if (!active) return;
+
+  const p = clamp((ms - active.start_ms) / Math.max(1, active.end_ms - active.start_ms));
+  const tSec = ms / 1000.0;
+
+  // Update Persistent HUD
+  document.getElementById("hud-kicker").textContent = active.kicker || "SMART ICT LAB";
+  document.getElementById("hud-right").textContent = active.badge || "ETERNAL STUDENT";
+  document.getElementById("hud-cap").textContent = active.cap || "";
+  document.getElementById("hud-prog").style.width = `${(clamp(ms / Math.max(1, DOC.total_ms)) * 100).toFixed(2)}%`;
+
+  const callout = document.getElementById("hud-callout");
+  if (active.callout) {
+    callout.textContent = active.callout;
+    callout.classList.add("show");
+  } else {
+    callout.classList.remove("show");
+  }
+
+  if (document.body.classList.contains("hud-mode")) return;
+
+  // Switch active scene
+  document.querySelectorAll(".scene").forEach(s => s.classList.remove("active"));
+  const scEl = document.getElementById(`sc-${active.id}`);
+  if (scEl) scEl.classList.add("active");
+
+  if (active.id === "b01") {
+    const sc = 1.0 + 0.10 * p;
+    document.getElementById("b01-img").style.transform = `scale(${sc.toFixed(4)}) translateX(${(-14*p).toFixed(1)}px)`;
+    const b = document.getElementById("b01-badges");
+    b.style.opacity = easeOut(p * 3.0).toFixed(3);
+    b.style.transform = `translateX(-50%) translateY(${(1 - easeOut(p * 2.5)) * 30}px)`;
+  } else if (active.id === "b02") {
+    document.getElementById("b02-top").style.transform = `scale(${(1.0 + 0.06 * p).toFixed(4)})`;
+    document.getElementById("b02-bot").style.transform = `scale(${(1.0 + 0.06 * (1 - p)).toFixed(4)})`;
+    ["b02-k1", "b02-k2", "b02-k3"].forEach((id, i) => {
+      const k = easeOut((p - i * 0.18) * 3.5);
+      const el = document.getElementById(id);
+      el.style.opacity = k.toFixed(3);
+      el.style.transform = `translateX(${(1 - k) * 40}px)`;
+    });
+  } else if (active.id === "b03") {
+    PILLARS.forEach((_, i) => {
+      const start = i * 0.11;
+      const kp = clamp((p - start) / 0.18);
+      const c = document.getElementById(`pil-${i}`);
+      const on = kp > 0.15;
+      c.style.borderColor = on ? "#22C55E" : "rgba(148,163,184,0.22)";
+      c.style.background = on ? "rgba(6, 78, 59, 0.38)" : "rgba(10, 22, 42, 0.86)";
+      c.style.transform = `translateY(${((1 - easeOut(kp)) * 18).toFixed(1)}px) scale(${(0.97 + 0.03 * easeOut(kp)).toFixed(4)})`;
+      document.getElementById(`piln-${i}`).style.color = on ? "#4ADE80" : "#64748B";
+      document.getElementById(`pilf-${i}`).style.width = `${(kp * 100).toFixed(1)}%`;
+    });
+  } else if (active.id === "b04") {
+    renderB04(p, tSec);
+  } else if (active.id === "b05") {
+    const k1 = easeOut(p * 3.2);
+    const k2 = easeOut((p - 0.25) * 3.2);
+    document.getElementById("b05-admin").style.transform = `translateX(${(1-k1)*-45}px)`;
+    document.getElementById("b05-admin").style.opacity = Math.max(0.25, k1).toFixed(3);
+    document.getElementById("b05-stud").style.transform = `translateX(${(1-k2)*45}px)`;
+    document.getElementById("b05-stud").style.opacity = Math.max(0.25, k2).toFixed(3);
+  } else if (active.id === "b06") {
+    const locks = [0.22, 0.48, 0.72];
+    locks.forEach((th, i) => {
+      const closed = p > th;
+      const st = document.getElementById(`b06-s${i+1}`);
+      const cd = document.getElementById(`b06-c${i+1}`);
+      cd.style.borderColor = closed ? "#22C55E" : "rgba(148,163,184,0.28)";
+      cd.style.background = closed ? "rgba(6, 78, 59, 0.42)" : "rgba(15, 23, 42, 0.92)";
+      st.textContent = closed ? "LOCKED 🔒" : "OPEN";
+      st.style.background = closed ? "#16A34A" : "#334155";
+      st.style.color = closed ? "#FFFFFF" : "#CBD5E1";
+    });
+    const eb = document.getElementById("b06-enable-badge");
+    eb.textContent = p > 0.2 ? "● ENABLED ✓" : "○ NOT CONFIGURED";
+    eb.style.background = p > 0.2 ? "#16A34A" : "#B45309";
+  } else if (active.id === "b07") {
+    renderB07(p, tSec);
+  } else if (active.id === "b12") {
+    ["b12-s1", "b12-s2", "b12-s3"].forEach((id, i) => {
+      const k = clamp((p - i * 0.26) / 0.15);
+      const el = document.getElementById(id);
+      el.style.borderColor = k > 0.2 ? "#22C55E" : "rgba(148,163,184,0.28)";
+      el.style.boxShadow = k > 0.2 ? "0 0 32px rgba(34,197,94,0.25)" : "none";
+      el.style.transform = `translateY(${((1 - easeOut(k)) * 14).toFixed(1)}px)`;
+    });
+    document.getElementById("b12-imp-txt").textContent = p > 0.48 ? "IMPORTED & VERIFIED ✓" : "USB → Import Key";
+  } else if (active.id === "b13") {
+    // 4-phase classroom simulation: 0-0.26 Monitoring, 0.26-0.54 Demo Broadcast, 0.54-0.75 Lock All, 0.75-0.90 Remote Ctrl, 0.90-1.0 Power Off
+    let mode = "mon";
+    if (p >= 0.88) mode = "pwr";
+    else if (p >= 0.70) mode = "ctrl";
+    else if (p >= 0.50) mode = "lock";
+    else if (p >= 0.22) mode = "demo";
+
+    const btns = { mon: "vb-mon", demo: "vb-demo", lock: "vb-lock", ctrl: "vb-ctrl", pwr: "vb-pwr" };
+    Object.entries(btns).forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      const on = k === mode;
+      el.style.background = on ? (k === "pwr" ? "#DC2626" : k === "lock" ? "#D97706" : "#16A34A") : "rgba(30,41,59,0.85)";
+      el.style.color = on ? "#FFFFFF" : "#94A3B8";
+      el.style.borderColor = on ? "#FFFFFF" : "rgba(148,163,184,0.22)";
+    });
+
+    for (let i = 0; i < 15; i++) {
+      const mon = document.getElementById(`mon-${i}`);
+      const scr = document.getElementById(`mons-${i}`);
+      const dot = document.getElementById(`mond-${i}`);
+      const isTeacher = i === 0;
+      mon.style.borderColor = isTeacher ? "#FACC15" : "#334155";
+      if (mode === "mon") {
+        scr.style.background = isTeacher ? "linear-gradient(135deg,#0C4A6E,#065F46)" : "radial-gradient(circle at 50% 45%,#1D6FA5 0%,#0F3E6E 48%,#09203C 100%)";
+        scr.textContent = isTeacher ? "TEACHER DESK" : "Win 11 Live";
+        dot.style.color = "#4ADE80";
+      } else if (mode === "demo") {
+        scr.style.background = "linear-gradient(135deg,#065F46,#15803D)";
+        scr.textContent = isTeacher ? "BROADCASTING..." : "📺 TEACHER SCREEN";
+        mon.style.borderColor = "#4ADE80";
+        dot.style.color = "#4ADE80";
+      } else if (mode === "lock") {
+        scr.style.background = isTeacher ? "linear-gradient(135deg,#0C4A6E,#065F46)" : "linear-gradient(135deg,#78350F,#451A03)";
+        scr.textContent = isTeacher ? "ALL LOCKED" : "🔒 LOCKED";
+        mon.style.borderColor = isTeacher ? "#FACC15" : "#F59E0B";
+        dot.style.color = "#FACC15";
+      } else if (mode === "ctrl") {
+        const focus = i === 7;
+        scr.style.background = focus ? "linear-gradient(135deg,#0369A1,#0284C7)" : (isTeacher ? "linear-gradient(135deg,#0C4A6E,#065F46)" : "radial-gradient(circle at 50% 45%,#1D6FA5 0%,#09203C 100%)");
+        scr.textContent = focus ? "🎮 HELPING Lab07" : (isTeacher ? "CONTROLLING 07" : "Win 11 Live");
+        mon.style.borderColor = focus ? "#38BDF8" : "#334155";
+        mon.style.boxShadow = focus ? "0 0 28px rgba(56,189,248,0.65)" : "none";
+      } else if (mode === "pwr") {
+        scr.style.background = isTeacher ? "linear-gradient(135deg,#7F1D1D,#450A0A)" : "#05070B";
+        scr.textContent = isTeacher ? "1-CLICK SHUTDOWN" : "OFF";
+        mon.style.borderColor = isTeacher ? "#EF4444" : "#1E293B";
+        dot.style.color = isTeacher ? "#EF4444" : "#475569";
+      }
+    }
+  } else if (active.id === "b14") {
+    renderB14(p, tSec);
+  } else if (active.id === "b15") {
+    SW_APPS.forEach((_, i) => {
+      const kp = clamp((p - i * 0.14) / 0.28);
+      document.getElementById(`swf-${i}`).style.width = `${(kp * 100).toFixed(1)}%`;
+      const st = document.getElementById(`sws-${i}`);
+      const cd = document.getElementById(`swc-${i}`);
+      if (kp >= 0.99) {
+        st.textContent = "INSTALLED ✓"; st.style.color = "#4ADE80"; cd.style.borderColor = "#22C55E";
+      } else if (kp > 0.02) {
+        st.textContent = `INSTALLING ${(kp*100).toFixed(0)}%`; st.style.color = "#FDE047"; cd.style.borderColor = "#FACC15";
+      } else {
+        st.textContent = "QUEUED"; st.style.color = "#64748B"; cd.style.borderColor = "rgba(56,189,248,0.35)";
+      }
+    });
+  } else if (active.id === "b16") {
+    PILLARS.forEach((_, i) => {
+      const k = easeOut((p - i * 0.07) * 4);
+      const el = document.getElementById(`fin-${i}`);
+      el.style.opacity = Math.max(0.18, k).toFixed(3);
+      el.style.transform = `translateX(${((1 - k) * 32).toFixed(1)}px)`;
+    });
+    const pulse = 1 + 0.025 * Math.sin(tSec * 6.0);
+    document.getElementById("b16-cta").style.transform = `scale(${pulse.toFixed(4)})`;
+  }
+};
+</script>
+</body>
+</html>

@@ -136,7 +136,12 @@
    - **Output:** `output/udise_gp_ep_fp_update_master.mp4` (`42.25 MB`, `1920×1080 @ 30fps`, `391.95s` / `6m 31.9s`, `-14.0 LUFS`, `-1.3 dBFS` true peak; rendered on Google Colab T4 via `colab` CLI; 100% raw voice omitted and replaced with 22 `ChatterboxMultilingualTTS` Hindi beats cloned from `Notebook LLM hindi`; includes CS teachers mission infographic, Why Google Colab explanation, zoomed 3-part Cookie + URL walkthrough, and verified PII blurs).
    - **Staged `private` draft on `Eternal Student` (`UCU7tyDOES8n9XqIDJ86gSrQ`):** **Video ID `ppLszlxlRuA`** (`https://www.youtube.com/watch?v=ppLszlxlRuA`).
    - **YouTube OAuth Fix (`automation/youtube_bridge.py`):** Handled `RefreshError` (`invalid_grant`) gracefully by re-triggering interactive OAuth consent (`prompt="select_account consent"`), isolated `eternal_student` token to `credentials/token_eternal_student.json`, and published Google Cloud OAuth app to stop 7-day refresh token expiry.
-4. **Immediate Next Actions:**
-   - Review & publish `ppLszlxlRuA` on **Eternal Student** (`@Etrnll0v`), and refresh `decode_systems` token once via `.venv/bin/python automation/youtube_bridge.py auth --channel decode_systems`.
+4. **Zero to Smart ICT Lab / Veyon Master `16:9` Flagship (COMPLETE & Staged on `Eternal Student`):**
+   - **Output:** `output/smart_ict_lab_veyon_master_16x9.mp4` (`26.42 MB`, `1920×1080 @ 30fps`, `344.03s` / `5m 44.0s`, `-14.0 LUFS`, `LRA 1.7 LU`, `-1.4 dBFS` true peak).
+   - **Thumbnail:** `output/smart_ict_lab_veyon_thumbnail.png` (`1280×720`, `759.6 KB`, real school lab + 14 live Veyon screens, hero `VEYON MASTER` / `15 PCs • 1 TEACHER` / `₹0 FREE SETUP!` / `7 STEPS`).
+   - **Production:** Hybrid of 12 bespoke continuously animated HTML5/Canvas/SVG scenes (`scenes/veyon_ict_lab_16x9.html`) + 3 real cropped ICT lab photos + 4 real Veyon 4.10.2.0 screen-recording beats (`b08–b11`, Pair ID blurred on `b10`) + 16 `ChatterboxMultilingualTTS` Hindi beats (`Notebook LLM hindi`) synthesized on Colab T4 (`0.25` compute units used, stopped & verified `0.00/hr`, `199.75` remaining).
+   - **Staged `private` draft on `Eternal Student` (`UCU7tyDOES8n9XqIDJ86gSrQ`):** **Video ID `ymQt3i70kGg`** (`https://www.youtube.com/watch?v=ymQt3i70kGg`).
+5. **Immediate Next Actions:**
+   - Review & publish `ppLszlxlRuA` (UDISE+ GP/EP/FP v4) and `ymQt3i70kGg` (Smart ICT Lab / Veyon Master) on **Eternal Student** (`@Etrnll0v`), and refresh `decode_systems` token once via `.venv/bin/python automation/youtube_bridge.py auth --channel decode_systems`.
    - Complete the one-time 15-second YouTube Studio UI update on `UCqhU754GdfiB-1IVQFmem6g` (Name → `Decode Systems`, Handle → `@decodesystems_in`, upload `decode_systems_avatar.png` + `decode_systems_banner.png`), then set `Dd3bUHJ73VU` to Public.
    - Produce **Episode #2** (`16:9` 6-min Deep Dive + paired 2-min Short hook per `docs/CHANNEL_DECODE_SYSTEMS.md`) to start stacking watch hours + subscribers together.
