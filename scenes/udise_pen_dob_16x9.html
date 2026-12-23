@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Kohinoor Devanagari", sans-serif;
+    background: #060D1B; color: #FFFFFF;
+  }
+
+  #bg-layer {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(circle at 80% 24%, rgba(34, 197, 94, 0.14) 0%, transparent 45%),
+      radial-gradient(circle at 18% 72%, rgba(56, 189, 248, 0.13) 0%, transparent 45%),
+      linear-gradient(145deg, #050B16 0%, #09172A 55%, #071222 100%);
+  }
+  #bg-layer::after {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  #stage { position: absolute; inset: 0; z-index: 1; }
+  .scene { position: absolute; inset: 0; display: none; overflow: hidden; }
+  .scene.active { display: block; }
+
+  /* Persistent HUD */
+  #hud { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+  .top-bar { position: absolute; top: 26px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
+  .pill-kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(7, 17, 34, 0.90); border: 2px solid rgba(34, 197, 94, 0.65);
+    font-size: 20px; font-weight: 900; letter-spacing: 1px; color: #86EFAC;
+    text-transform: uppercase; box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  }
+  .pill-dot { width: 10px; height: 10px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 12px #22C55E; }
+  .pill-right {
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(7, 17, 34, 0.90); border: 2px solid rgba(250, 204, 21, 0.65);
+    font-size: 19px; font-weight: 900; letter-spacing: 0.7px; color: #FDE047;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  }
+  .caption-wrap { position: absolute; left: 86px; right: 86px; bottom: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .caption-box {
+    max-width: 1620px; padding: 14px 30px; border-radius: 16px;
+    background: rgba(5, 11, 22, 0.92); border: 1.5px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    font-family: "Kohinoor Devanagari", -apple-system, sans-serif;
+    font-size: 32px; font-weight: 700; line-height: 1.32; color: #F8FAFC; text-align: center;
+  }
+  .progress-rail { width: 100%; height: 5px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #22C55E 0%, #FACC15 100%); box-shadow: 0 0 12px rgba(34,197,94,0.65); }
+
+  /* Reusable typography & portal UI chrome */
+  .title-main { font-size: 54px; font-weight: 900; letter-spacing: -1.1px; line-height: 1.08; text-shadow: 0 6px 24px rgba(0,0,0,0.7); }
+  .sub-main { font-size: 25px; font-weight: 600; color: #CBD5E1; margin-top: 8px; }
+  .green { color: #4ADE80; } .gold { color: #FACC15; } .sky { color: #38BDF8; } .red { color: #F87171; }
+
+  .portal-win {
+    background: #F4F7FB; color: #0F172A; border-radius: 20px; overflow: hidden;
+    border: 2.5px solid #38BDF8; box-shadow: 0 26px 64px rgba(0,0,0,0.68);
+  }
+  .portal-head {
+    background: linear-gradient(90deg, #0B3A69 0%, #145388 100%); color: #FFFFFF;
+    padding: 16px 26px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .portal-brand { font-size: 26px; font-weight: 900; letter-spacing: 0.4px; }
+  .demo-chip {
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(250, 204, 21, 0.22); border: 1.5px solid #FACC15;
+    color: #FDE047; font-size: 16px; font-weight: 900; letter-spacing: 0.8px;
+  }
+  .field-box {
+    background: #FFFFFF; border: 2px solid #CBD5E1; border-radius: 12px;
+    padding: 16px 20px; font-size: 28px; font-weight: 800; color: #0F172A;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .btn-blue {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #1D4ED8; color: #FFFFFF; border-radius: 12px;
+    padding: 16px 34px; font-size: 26px; font-weight: 900;
+    box-shadow: 0 8px 22px rgba(29, 78, 216, 0.4);
+  }
+
+  /* DevTools dark panel */
+  .dt-win {
+    background: #1E1F22; color: #E2E8F0; border-radius: 20px; overflow: hidden;
+    border: 2.5px solid #64748B; box-shadow: 0 26px 64px rgba(0,0,0,0.72);
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .dt-tabs {
+    background: #2B2D30; border-bottom: 1.5px solid #3F4248;
+    padding: 12px 20px; display: flex; gap: 24px; align-items: center; font-size: 20px; font-weight: 700;
+  }
+  .dt-tab { padding: 6px 14px; border-radius: 8px; color: #94A3B8; }
+  .dt-tab.on { color: #38BDF8; background: rgba(56, 189, 248, 0.16); border: 1.5px solid #38BDF8; }
+  .dt-filter {
+    background: #232529; border-bottom: 1.5px solid #3F4248;
+    padding: 10px 20px; display: flex; gap: 14px; align-items: center; font-size: 18px;
+  }
+  .f-chip { padding: 5px 14px; border-radius: 6px; color: #94A3B8; font-weight: 700; }
+  .f-chip.on { background: #16A34A; color: #FFFFFF; }
+
+  /* ---------------- P01: Problem Hook ---------------- */
+  .p01-wrap { position: absolute; left: 90px; right: 90px; top: 118px; bottom: 160px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+  .p01-form { width: 1220px; padding: 36px 40px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 24px; align-items: end; }
+  .lbl-sm { font-size: 18px; font-weight: 800; color: #475569; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .no-call-pill {
+    padding: 18px 38px; border-radius: 18px;
+    background: rgba(127, 29, 29, 0.42); border: 2.5px solid #EF4444;
+    font-size: 32px; font-weight: 900; color: #FCA5A5;
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  /* ---------------- P02: 4-Step Roadmap ---------------- */
+  .p02-wrap { position: absolute; left: 74px; right: 74px; top: 124px; bottom: 162px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+  .step-grid { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; flex: 1; margin-top: 34px; margin-bottom: 16px; }
+  .rm-card {
+    padding: 34px 28px; border-radius: 24px;
+    background: rgba(10, 22, 42, 0.90); border: 2.5px solid rgba(148,163,184,0.25);
+    display: flex; flex-direction: column; justify-content: center; gap: 18px;
+  }
+  .rm-num { font-size: 22px; font-weight: 900; letter-spacing: 1.5px; color: #64748B; }
+  .rm-ico { width: 80px; height: 80px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 900; background: #1E293B; }
+  .rm-title { font-size: 34px; font-weight: 900; line-height: 1.15; }
+  .rm-sub { font-size: 21px; color: #94A3B8; font-weight: 600; line-height: 1.35; }
+
+  /* ---------------- P03: Global Student Search ---------------- */
+  .p03-wrap { position: absolute; left: 78px; right: 78px; top: 118px; bottom: 158px; display: flex; flex-direction: column; gap: 24px; }
+  .gs-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 23px; }
+  .gs-table th { background: #E2E8F0; color: #1E293B; padding: 16px 18px; text-align: left; font-weight: 900; border: 1px solid #CBD5E1; }
+  .gs-table td { background: #FFFFFF; color: #0F172A; padding: 22px 18px; font-weight: 700; border: 1px solid #CBD5E1; vertical-align: middle; }
+
+  /* ---------------- P04: Dropbox + F12 First ---------------- */
+  .p04-wrap { position: absolute; left: 68px; right: 68px; top: 114px; bottom: 156px; display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 28px; }
+  .side-item { padding: 18px 22px; border-radius: 12px; font-size: 23px; font-weight: 700; color: #334155; display: flex; align-items: center; justify-content: space-between; }
+  .side-item.on { background: #DBEAFE; border: 2.5px solid #1D4ED8; color: #1E3A8A; font-weight: 900; }
+  .kbd-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 28px; border-radius: 14px;
+    background: linear-gradient(180deg, #FACC15 0%, #EAB308 100%);
+    color: #090D16; font-size: 32px; font-weight: 900;
+    box-shadow: 0 8px 0 #A16207, 0 18px 34px rgba(250,204,21,0.35);
+  }
+
+  /* ---------------- P05: Pick Larger Request ---------------- */
+  .p05-wrap { position: absolute; left: 68px; right: 68px; top: 114px; bottom: 156px; display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 28px; }
+  .req-row {
+    display: grid; grid-template-columns: 1.8fr 0.6fr 0.7fr 1.2fr; gap: 12px; align-items: center;
+    padding: 18px 20px; border-radius: 12px; font-size: 21px; margin-bottom: 12px;
+    background: #262930; border: 2px solid #3F4248;
+  }
+
+  /* ---------------- P06: Response Ctrl+F Climax ---------------- */
+  .p06-wrap { position: absolute; left: 96px; right: 96px; top: 108px; bottom: 154px; display: flex; flex-direction: column; gap: 18px; }
+  .find-bar {
+    display: flex; align-items: center; gap: 16px;
+    background: #2B2D30; border: 2px solid #FACC15; border-radius: 12px;
+    padding: 12px 22px; font-size: 24px;
+  }
+  .json-box {
+    flex: 1; padding: 28px 42px; font-size: 30px; line-height: 1.56;
+    font-family: "SF Mono", Menlo, monospace; background: #14171D;
+  }
+  .j-key { color: #7DD3FC; } .j-str { color: #FCD34D; } .j-num { color: #C4B5FD; } .j-dim { color: #64748B; }
+  .j-hl-pen { background: rgba(250, 204, 21, 0.32); border: 2px solid #FACC15; border-radius: 8px; padding: 2px 10px; color: #FEF08A; font-weight: 900; }
+  .j-hl-dob {
+    display: inline-block;
+    background: rgba(34, 197, 94, 0.30); border: 3px solid #22C55E;
+    border-radius: 12px; padding: 4px 16px; color: #FFFFFF; font-weight: 900;
+    box-shadow: 0 0 36px rgba(34, 197, 94, 0.65);
+  }
+
+  /* ---------------- P07: Instant Import Success ---------------- */
+  .p07-wrap { position: absolute; left: 120px; right: 120px; top: 122px; bottom: 162px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+  .ok-banner {
+    width: 1220px; padding: 28px 36px; border-radius: 20px;
+    background: rgba(6, 78, 59, 0.52); border: 3px solid #22C55E;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 0 42px rgba(34, 197, 94, 0.32);
+  }
+  .note-pill {
+    padding: 14px 30px; border-radius: 14px;
+    background: rgba(42, 31, 8, 0.90); border: 2px solid #FACC15;
+    color: #FDE047; font-size: 23px; font-weight: 800;
+  }
+
+  /* ---------------- P08: 4-Step Cheat Sheet & Outro ---------------- */
+  .p08-wrap { position: absolute; left: 120px; right: 120px; top: 118px; bottom: 160px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 38px; align-items: center; }
+  .recap-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 26px; border-radius: 16px;
+    background: rgba(6, 78, 59, 0.36); border: 2px solid #22C55E;
+    font-size: 26px; font-weight: 800; color: #ECFDF5;
+  }
+  .cta-card {
+    padding: 36px; border-radius: 24px;
+    background: rgba(10, 22, 42, 0.94); border: 2.5px solid #FACC15;
+    text-align: center; display: flex; flex-direction: column; gap: 22px;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.6);
+  }
+  .sub-btn {
+    padding: 20px 26px; border-radius: 16px;
+    background: linear-gradient(90deg, #16A34A 0%, #22C55E 100%);
+    color: #052E16; font-size: 30px; font-weight: 900;
+    box-shadow: 0 0 34px rgba(34,197,94,0.45);
+  }
+</style>
+</head>
+<body>
+  <div id="bg-layer"></div>
+  <div id="stage">
+
+    <!-- P01: Hook -->
+    <section class="scene" id="sc-p01">
+      <div class="p01-wrap">
+        <div style="text-align:center;">
+          <div class="title-main" style="font-size:66px;">UDISE+ <span class="gold">PEN</span> → <span class="green">DOB</span> <span class="red">MASKED!</span></div>
+          <div class="sub-main" style="font-size:29px;">Global Search mein **/**/2010 dikhta hai — bina DOB ke Import atak jaata hai!</div>
+        </div>
+        <div class="portal-win" style="width:1220px;">
+          <div class="portal-head">
+            <div class="portal-brand">Import Student for 2026–27</div>
+            <div class="demo-chip">DEMO EXAMPLE DATA</div>
+          </div>
+          <div class="p01-form">
+            <div>
+              <div class="lbl-sm">Student PEN Number</div>
+              <div class="field-box" id="p01-pen">21000000123</div>
+            </div>
+            <div>
+              <div class="lbl-sm">Date of Birth (DD/MM/YYYY)</div>
+              <div class="field-box" id="p01-dob" style="border-color:#EF4444;background:#FEF2F2;color:#DC2626;">** / ** / 2010  ✕</div>
+            </div>
+            <div class="btn-blue" style="opacity:0.45;background:#64748B;">Go 🔒</div>
+          </div>
+        </div>
+        <div class="no-call-pill" id="p01-nocall">
+          <span>📞 Block / MIS Coordinator Call?</span>
+          <span style="background:#EF4444;color:#FFF;padding:6px 18px;border-radius:10px;font-size:26px;">AB ZAROORAT NAHI ✕</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- P02: 4-Step Roadmap -->
+    <section class="scene" id="sc-p02">
+      <div class="p02-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">30-SECOND <span class="green">F12 BROWSER TRICK</span></div>
+          <div class="sub-main">Sirf 4 aasaan steps mein Dropbox student ki exact DOB nikalein</div>
+        </div>
+        <div class="step-grid" id="p02-grid"></div>
+      </div>
+    </section>
+
+    <!-- P03: Step 1 Global Search -->
+    <section class="scene" id="sc-p03">
+      <div class="p03-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">STEP 01: <span class="gold">GLOBAL STUDENT SEARCH</span></div>
+          <div class="sub-main">PEN se search karke sirf Previous School ka 11-digit UDISE Code copy karein</div>
+        </div>
+        <div class="portal-win" style="flex:1;padding-bottom:20px;">
+          <div class="portal-head">
+            <div class="portal-brand">UDISE+ • Global Student Search</div>
+            <div class="demo-chip">DEMO EXAMPLE DATA</div>
+          </div>
+          <div style="padding:26px 32px;">
+            <div style="display:flex;gap:18px;align-items:center;margin-bottom:26px;">
+              <div style="font-size:23px;font-weight:900;color:#1E3A8A;">● Student PEN:</div>
+              <div class="field-box" style="width:360px;padding:12px 18px;font-size:25px;">21000000123</div>
+              <div class="btn-blue" style="padding:12px 28px;font-size:23px;">Search</div>
+            </div>
+            <table class="gs-table">
+              <thead>
+                <tr>
+                  <th>Student Name</th><th>PEN Number</th><th>DOB</th><th>Previous School UDISE Code</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>RAHUL KUMAR<br><span style="font-size:16px;color:#64748B;">(Dummy Example)</span></td>
+                  <td style="font-family:monospace;">21000000123</td>
+                  <td style="color:#DC2626;font-family:monospace;font-size:26px;">**/**/2010</td>
+                  <td id="p03-udise-cell" style="border:3px solid #CBD5E1;background:#FFFFFF;font-family:monospace;">
+                    <div style="font-size:18px;color:#475569;">UDISE Code:</div>
+                    <div style="font-size:32px;font-weight:900;color:#0F172A;" id="p03-code">10990000123</div>
+                    <div style="margin-top:6px;display:inline-block;padding:4px 12px;border-radius:8px;background:#16A34A;color:#FFF;font-size:18px;font-weight:900;opacity:0;" id="p03-copied">COPIED ✓</div>
+                  </td>
+                  <td><span style="padding:8px 14px;border-radius:8px;background:#FEE2E2;color:#B91C1C;font-size:19px;font-weight:900;">Dropbox (TC)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- P04: Step 2 Dropbox + F12 First -->
+    <section class="scene" id="sc-p04">
+      <div class="p04-wrap">
+        <div class="portal-win" style="display:flex;flex-direction:column;">
+          <div class="portal-head">
+            <div class="portal-brand">Student Movement &amp; Progression</div>
+            <div class="demo-chip">STEP 2A</div>
+          </div>
+          <div style="padding:26px;display:flex;flex-direction:column;gap:14px;flex:1;">
+            <div class="side-item">Progression Activity <span>›</span></div>
+            <div class="side-item">Import Module <span>›</span></div>
+            <div class="side-item">Send to Dropbox <span>›</span></div>
+            <div class="side-item on" id="p04-db">📂 Dropbox Student List <span>● OPEN</span></div>
+            <div style="margin-top:auto;padding:24px;border-radius:16px;background:#FEF3C7;border:2.5px solid #F59E0B;text-align:center;">
+              <div style="font-size:20px;font-weight:900;color:#92400E;">⚠️ IMPORTANT TIMING</div>
+              <div style="font-size:28px;font-weight:900;color:#78350F;margin-top:6px;">SEARCH दबाने से पहले F12 खोलें!</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:22px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:18px;padding:18px;border-radius:18px;background:rgba(10,22,42,0.92);border:2px solid #FACC15;">
+            <span style="font-size:26px;font-weight:900;color:#F8FAFC;">Keyboard:</span>
+            <div class="kbd-badge" id="p04-kbd">Press F12</div>
+            <span style="font-size:22px;color:#94A3B8;font-weight:700;">(ya Right-Click → Inspect)</span>
+          </div>
+
+          <div class="dt-win" style="flex:1;display:flex;flex-direction:column;" id="p04-dt">
+            <div class="dt-tabs">
+              <span class="dt-tab">Elements</span>
+              <span class="dt-tab">Console</span>
+              <span class="dt-tab" id="p04-net">Network</span>
+              <span class="dt-tab">Sources</span>
+            </div>
+            <div class="dt-filter">
+              <span class="f-chip">All</span>
+              <span class="f-chip" id="p04-xhr">Fetch/XHR</span>
+              <span class="f-chip">JS</span>
+              <span class="f-chip">CSS</span>
+              <span class="f-chip">Img</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;">
+              <div style="font-size:32px;font-weight:900;color:#38BDF8;" id="p04-state">1. Network Tab Ready</div>
+              <div style="font-size:23px;color:#CBD5E1;">2. Fetch/XHR Filter ON → Ready to record API!</div>
+              <div style="margin-top:8px;padding:10px 24px;border-radius:999px;background:rgba(34,197,94,0.18);border:2px solid #22C55E;color:#86EFAC;font-size:21px;font-weight:900;" id="p04-ready">● RECORDING READY</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- P05: Step 3 Search & Pick Larger Request -->
+    <section class="scene" id="sc-p05">
+      <div class="p05-wrap">
+        <div class="portal-win" style="display:flex;flex-direction:column;">
+          <div class="portal-head">
+            <div class="portal-brand">Dropbox Student List</div>
+            <div class="demo-chip">STEP 3</div>
+          </div>
+          <div style="padding:30px;display:flex;flex-direction:column;gap:22px;flex:1;justify-content:center;">
+            <div class="lbl-sm" style="font-size:21px;">Search with Previous School UDISE Code *</div>
+            <div class="field-box" style="font-size:32px;border-color:#2563EB;background:#EFF6FF;">10990000123</div>
+            <div class="btn-blue" id="p05-btn" style="width:100%;font-size:30px;padding:20px;">Search Students</div>
+            <div style="padding:18px;border-radius:14px;background:#ECFDF5;border:2px solid #16A34A;color:#065F46;font-size:21px;font-weight:800;text-align:center;">
+              Network List mein 2 Requests aayengi ↓
+            </div>
+          </div>
+        </div>
+
+        <div class="dt-win" style="display:flex;flex-direction:column;">
+          <div class="dt-tabs">
+            <span class="dt-tab on">Network</span>
+            <span class="f-chip on" style="margin-left:auto;">Fetch/XHR</span>
+          </div>
+          <div style="padding:26px;display:flex;flex-direction:column;gap:12px;flex:1;">
+            <div style="display:grid;grid-template-columns:1.8fr 0.6fr 0.7fr 1.2fr;padding:0 20px 10px;font-size:17px;color:#94A3B8;font-weight:800;border-bottom:1px solid #3F4248;">
+              <span>NAME</span><span>STATUS</span><span>SIZE</span><span>CONTENTS</span>
+            </div>
+            <div class="req-row" style="opacity:0.65;">
+              <span style="color:#94A3B8;">check-session</span>
+              <span class="green">200</span><span>1.1 kB</span><span style="color:#64748B;">Session Ping</span>
+            </div>
+            <div class="req-row" id="p05-small">
+              <span style="color:#FCA5A5;">10990000123</span>
+              <span class="green">200</span><span style="color:#F87171;font-weight:900;">1.3 kB</span>
+              <span style="color:#FCA5A5;font-weight:800;">✕ School Info Only</span>
+            </div>
+            <div class="req-row" id="p05-big">
+              <span style="color:#FFFFFF;font-weight:900;">10990000123</span>
+              <span class="green">200</span><span style="color:#4ADE80;font-weight:900;">24.3 kB</span>
+              <span style="color:#86EFAC;font-weight:900;">✓ STUDENT LIST!</span>
+            </div>
+            <div id="p05-tip" style="margin-top:auto;padding:22px 26px;border-radius:16px;background:rgba(6,78,59,0.5);border:2.5px solid #22C55E;text-align:center;font-size:25px;font-weight:900;color:#86EFAC;">
+              👆 हमेशा बड़ी वाली (20–25 kB) Request पर Click करें!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- P06: Step 4 Response Ctrl+F Climax -->
+    <section class="scene" id="sc-p06">
+      <div class="p06-wrap">
+        <div class="dt-win" style="flex:1;display:flex;flex-direction:column;">
+          <div class="dt-tabs">
+            <span class="dt-tab">Headers</span>
+            <span class="dt-tab">Preview</span>
+            <span class="dt-tab on">Response</span>
+            <span style="margin-left:auto;" class="demo-chip">SYNTHETIC DEMO JSON</span>
+          </div>
+          <div class="find-bar">
+            <span style="color:#FDE047;font-weight:900;">Ctrl + F</span>
+            <span style="color:#64748B;">|</span>
+            <span style="color:#FFFFFF;font-weight:800;" id="p06-find"></span>
+            <span style="margin-left:auto;color:#4ADE80;font-weight:900;" id="p06-match">0 of 1</span>
+          </div>
+          <div class="json-box">
+            <div class="j-dim">{</div>
+            <div style="padding-left:36px;"><span class="j-key">"studentId"</span>: <span class="j-num">150000123</span>,</div>
+            <div style="padding-left:36px;"><span class="j-key">"studentCodeNat"</span>: <span id="p06-pen-val" class="j-hl-pen">"21000000123"</span>, <span style="color:#FDE047;font-size:22px;">← PEN Match!</span></div>
+            <div style="padding-left:36px;"><span class="j-key">"studentName"</span>: <span class="j-str">"RAHUL KUMAR"</span>,</div>
+            <div style="padding-left:36px;"><span class="j-key">"gender"</span>: <span class="j-num">1</span>,</div>
+            <div style="padding-left:36px;margin:10px 0;">
+              <span id="p06-dob-wrap" class="j-hl-dob"><span style="color:#86EFAC;">"dob"</span>: <span style="color:#FFFFFF;">"14/05/2010"</span>  ✓ EXACT DOB!</span>
+            </div>
+            <div style="padding-left:36px;"><span class="j-key">"fatherName"</span>: <span class="j-str">"SURESH KUMAR"</span>,</div>
+            <div style="padding-left:36px;"><span class="j-key">"classDesc"</span>: <span class="j-str">"VIII"</span></div>
+            <div class="j-dim">}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- P07: Instant Import Success -->
+    <section class="scene" id="sc-p07">
+      <div class="p07-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">IMPORT <span class="green">SUCCESSFUL ✓</span></div>
+          <div class="sub-main">Exact DOB डालते ही बच्चा तुरंत verify होकर Import हो जाएगा!</div>
+        </div>
+        <div class="portal-win" style="width:1220px;">
+          <div class="portal-head">
+            <div class="portal-brand">Import Student for 2026–27</div>
+            <div class="demo-chip">DEMO EXAMPLE DATA</div>
+          </div>
+          <div class="p01-form">
+            <div>
+              <div class="lbl-sm">Student PEN Number</div>
+              <div class="field-box" style="border-color:#22C55E;background:#F0FDF4;">21000000123</div>
+            </div>
+            <div>
+              <div class="lbl-sm">Date of Birth (DD/MM/YYYY)</div>
+              <div class="field-box" style="border-color:#22C55E;background:#F0FDF4;color:#15803D;" id="p07-dob">14/05/2010  ✓</div>
+            </div>
+            <div class="btn-blue" id="p07-go" style="background:#16A34A;">Go →</div>
+          </div>
+        </div>
+        <div class="ok-banner" id="p07-ok">
+          <div>
+            <div style="font-size:32px;font-weight:900;color:#4ADE80;">✓ STUDENT VERIFIED &amp; READY TO IMPORT</div>
+            <div style="font-size:21px;color:#DCFCE7;margin-top:6px;">RAHUL KUMAR • Class VIII → IX • Zero Block / MIS Wait!</div>
+          </div>
+          <div style="font-size:52px;">🎉</div>
+        </div>
+        <div class="note-pill">ℹ️ Works for Dropbox students • Official school admission verification only</div>
+      </div>
+    </section>
+
+    <!-- P08: 4-Step Recap & Outro -->
+    <section class="scene" id="sc-p08">
+      <div class="p08-wrap">
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="title-main" style="font-size:50px;">4-STEP <span class="green">QUICK RECAP</span></div>
+          <div class="recap-item" id="r-0"><span>01. Global Search → Copy Prev UDISE Code</span><span class="green">✓</span></div>
+          <div class="recap-item" id="r-1"><span>02. Dropbox List → Press F12 (Fetch/XHR)</span><span class="green">✓</span></div>
+          <div class="recap-item" id="r-2"><span>03. Click Larger Request (20–25 kB)</span><span class="green">✓</span></div>
+          <div class="recap-item" id="r-3"><span>04. Response → Ctrl+F PEN → Exact "dob"</span><span class="green">✓</span></div>
+        </div>
+        <div class="cta-card">
+          <div style="font-size:26px;font-weight:900;color:#FDE047;">💬 क्या यह ट्रिक आपके काम आई?</div>
+          <div style="font-size:22px;color:#CBD5E1;font-weight:600;">अपने बाकी Teacher दोस्तों के साथ ज़रूर शेयर करें!</div>
+          <div class="sub-btn" id="p08-cta">ETERNAL STUDENT • SUBSCRIBE ✓</div>
+          <div style="font-size:20px;color:#86EFAC;font-weight:800;">Telegram: t.me/eternalstudentcode</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="hud">
+    <div class="top-bar">
+      <div class="pill-kicker"><span class="pill-dot"></span><span id="hud-kicker">UDISE+ TRICK</span></div>
+      <div class="pill-right" id="hud-right">ETERNAL STUDENT</div>
+    </div>
+    <div class="caption-wrap">
+      <div class="caption-box" id="hud-cap"></div>
+      <div class="progress-rail"><div class="progress-bar" id="hud-prog"></div></div>
+    </div>
+  </div>
+
+<script>
+const RM = [
+  ["01", "🔍", "Global Search", "Copy Previous School's 11-digit UDISE Code"],
+  ["02", "F12", "Dropbox + DevTools", "Open Network → Fetch/XHR BEFORE Search"],
+  ["03", "📦", "Larger Request", "Click 24.3 kB Student List (not 1.3 kB info)"],
+  ["04", "✓", "Ctrl+F → Exact DOB", "Find PEN in Response JSON & read \"dob\""],
+];
+(function build() {
+  const g = document.getElementById("p02-grid");
+  RM.forEach((r, i) => {
+    const el = document.createElement("div");
+    el.className = "rm-card"; el.id = `rm-${i}`;
+    el.innerHTML = `<div class="rm-num" id="rmn-${i}">STEP ${r[0]}</div>
+      <div class="rm-ico" id="rmi-${i}">${r[1]}</div>
+      <div class="rm-title">${r[2]}</div>
+      <div class="rm-sub">${r[3]}</div>`;
+    g.appendChild(el);
+  });
+})();
+
+let DOC = { total_ms: 10000, beats: [] };
+function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+function easeOut(t) { return 1 - Math.pow(1 - clamp(t), 3); }
+
+window.initDoc = function(m) { DOC = m || DOC; };
+window.seekToMs = function(ms) {
+  const beats = DOC.beats || [];
+  let active = beats[beats.length - 1];
+  for (const b of beats) {
+    if (ms >= b.start_ms && ms <= b.end_ms + 320) { active = b; break; }
+  }
+  if (!active) return;
+  const p = clamp((ms - active.start_ms) / Math.max(1, active.end_ms - active.start_ms));
+  const tSec = ms / 1000.0;
+
+  document.getElementById("hud-kicker").textContent = active.kicker || "UDISE+ TRICK";
+  document.getElementById("hud-right").textContent = active.badge || "ETERNAL STUDENT";
+  document.getElementById("hud-cap").textContent = active.cap || "";
+  document.getElementById("hud-prog").style.width = `${(clamp(ms / Math.max(1, DOC.total_ms)) * 100).toFixed(2)}%`;
+
+  document.querySelectorAll(".scene").forEach(s => s.classList.remove("active"));
+  const sc = document.getElementById(`sc-${active.id}`);
+  if (sc) sc.classList.add("active");
+
+  if (active.id === "p01") {
+    const shake = p > 0.25 && p < 0.72 ? Math.sin(tSec * 28) * 5 : 0;
+    document.getElementById("p01-dob").style.transform = `translateX(${shake.toFixed(1)}px)`;
+    const nc = document.getElementById("p01-nocall");
+    nc.style.opacity = easeOut((p - 0.35) * 3).toFixed(3);
+    nc.style.transform = `scale(${(0.94 + 0.06 * easeOut((p - 0.35) * 3)).toFixed(4)})`;
+  } else if (active.id === "p02") {
+    RM.forEach((_, i) => {
+      const k = clamp((p - i * 0.2) / 0.22);
+      const c = document.getElementById(`rm-${i}`);
+      const on = k > 0.15;
+      c.style.borderColor = on ? "#22C55E" : "rgba(148,163,184,0.25)";
+      c.style.background = on ? "rgba(6, 78, 59, 0.38)" : "rgba(10, 22, 42, 0.90)";
+      c.style.transform = `translateY(${((1 - easeOut(k)) * 22).toFixed(1)}px)`;
+      document.getElementById(`rmn-${i}`).style.color = on ? "#4ADE80" : "#64748B";
+      document.getElementById(`rmi-${i}`).style.background = on ? "#16A34A" : "#1E293B";
+    });
+  } else if (active.id === "p03") {
+    const spot = p > 0.42;
+    const cell = document.getElementById("p03-udise-cell");
+    cell.style.borderColor = spot ? "#FACC15" : "#CBD5E1";
+    cell.style.background = spot ? "#FEF9C3" : "#FFFFFF";
+    cell.style.boxShadow = spot ? "0 0 28px rgba(250,204,21,0.55)" : "none";
+    document.getElementById("p03-copied").style.opacity = p > 0.65 ? "1" : "0";
+  } else if (active.id === "p04") {
+    document.getElementById("p04-net").classList.toggle("on", p > 0.38);
+    document.getElementById("p04-xhr").classList.toggle("on", p > 0.58);
+    document.getElementById("p04-ready").style.opacity = p > 0.65 ? "1" : "0.25";
+    document.getElementById("p04-kbd").style.transform = p > 0.2 && p < 0.35 ? "translateY(5px)" : "translateY(0)";
+  } else if (active.id === "p05") {
+    const clicked = p > 0.16;
+    document.getElementById("p05-btn").style.transform = p > 0.12 && p < 0.22 ? "scale(0.95)" : "scale(1)";
+    document.getElementById("p05-small").style.opacity = clicked ? "0.52" : "0.2";
+    document.getElementById("p05-small").style.borderColor = clicked ? "#EF4444" : "#3F4248";
+    const big = document.getElementById("p05-big");
+    const hi = p > 0.50;
+    big.style.opacity = clicked ? "1" : "0.2";
+    big.style.borderColor = hi ? "#22C55E" : "#3F4248";
+    big.style.background = hi ? "rgba(6, 78, 59, 0.55)" : "#262930";
+    big.style.boxShadow = hi ? "0 0 32px rgba(34,197,94,0.45)" : "none";
+    document.getElementById("p05-tip").style.opacity = easeOut((p - 0.5) * 3.5).toFixed(3);
+  } else if (active.id === "p06") {
+    const target = "21000000123";
+    const nChars = Math.floor(clamp((p - 0.15) / 0.32) * target.length);
+    document.getElementById("p06-find").textContent = target.slice(0, nChars) + (p < 0.5 ? "|" : "");
+    document.getElementById("p06-match").textContent = nChars === target.length ? "1 of 1 ✓" : "Searching...";
+    const showDob = p > 0.54;
+    const pulse = showDob ? 1 + 0.04 * Math.sin(tSec * 6.5) : 1;
+    const dw = document.getElementById("p06-dob-wrap");
+    dw.style.transform = `scale(${pulse.toFixed(4)})`;
+    dw.style.opacity = showDob ? "1" : "0.38";
+  } else if (active.id === "p07") {
+    document.getElementById("p07-go").style.transform = p > 0.25 && p < 0.35 ? "scale(0.94)" : "scale(1)";
+    const ok = document.getElementById("p07-ok");
+    ok.style.opacity = easeOut((p - 0.32) * 3.2).toFixed(3);
+    ok.style.transform = `translateY(${((1 - easeOut((p - 0.32) * 3.2)) * 22).toFixed(1)}px)`;
+  } else if (active.id === "p08") {
+    [0, 1, 2, 3].forEach((i) => {
+      const k = easeOut((p - i * 0.13) * 3.5);
+      const el = document.getElementById(`r-${i}`);
+      el.style.opacity = Math.max(0.2, k).toFixed(3);
+      el.style.transform = `translateX(${((1 - k) * 30).toFixed(1)}px)`;
+    });
+    const pulse = 1 + 0.028 * Math.sin(tSec * 6.0);
+    document.getElementById("p08-cta").style.transform = `scale(${pulse.toFixed(4)})`;
+  }
+};
+</script>
+</body>
+</html>

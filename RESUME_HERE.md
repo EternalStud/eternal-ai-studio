@@ -141,7 +141,12 @@
    - **Thumbnail:** `output/smart_ict_lab_veyon_thumbnail.png` (`1280×720`, `759.6 KB`, real school lab + 14 live Veyon screens, hero `VEYON MASTER` / `15 PCs • 1 TEACHER` / `₹0 FREE SETUP!` / `7 STEPS`).
    - **Production:** Hybrid of 12 bespoke continuously animated HTML5/Canvas/SVG scenes (`scenes/veyon_ict_lab_16x9.html`) + 3 real cropped ICT lab photos + 4 real Veyon 4.10.2.0 screen-recording beats (`b08–b11`, Pair ID blurred on `b10`) + 16 `ChatterboxMultilingualTTS` Hindi beats (`Notebook LLM hindi`) synthesized on Colab T4 (`0.25` compute units used, stopped & verified `0.00/hr`, `199.75` remaining).
    - **Staged `private` draft on `Eternal Student` (`UCU7tyDOES8n9XqIDJ86gSrQ`):** **Video ID `ymQt3i70kGg`** (`https://www.youtube.com/watch?v=ymQt3i70kGg`).
-5. **Immediate Next Actions:**
-   - Review & publish `ppLszlxlRuA` (UDISE+ GP/EP/FP v4) and `ymQt3i70kGg` (Smart ICT Lab / Veyon Master) on **Eternal Student** (`@Etrnll0v`), and refresh `decode_systems` token once via `.venv/bin/python automation/youtube_bridge.py auth --channel decode_systems`.
+5. **UDISE+ PEN → DOB 30-Sec Trick `16:9` Tutorial (COMPLETE & Staged on `Eternal Student`):**
+   - **Output:** `output/udise_pen_to_dob_trick_16x9.mp4` (`8.38 MB`, `1920×1080 @ 30fps`, `138.43s` / `2m 18.4s`, `-14.1 LUFS`, `LRA 2.4 LU`, `-1.4 dBFS` true peak).
+   - **Thumbnail:** `output/udise_pen_dob_thumbnail.png` (`1280×720`, `553.9 KB`, hero `UDISE+` / `PEN → DOB` / `NO MIS CALL!` / `F12 TRICK`).
+   - **Privacy-First Design:** 100% synthetic demo UI (`RAHUL KUMAR`, `21000000123`, `10990000123`, `14/05/2010`) — zero real student/parent/Headmaster PII exposed; 8 `ChatterboxMultilingualTTS` Hindi beats synthesized on Colab T4 (`0.10` compute units used, stopped & verified `0.00/hr`, `199.65` left).
+   - **Staged `private` draft on `Eternal Student` (`UCU7tyDOES8n9XqIDJ86gSrQ`):** **Video ID `j1MLVPMsYl4`** (`https://www.youtube.com/watch?v=j1MLVPMsYl4`).
+6. **Immediate Next Actions:**
+   - Review & publish `ppLszlxlRuA` (UDISE+ GP/EP/FP v4), `ymQt3i70kGg` (Smart ICT Lab Overview), and `j1MLVPMsYl4` (UDISE+ PEN→DOB Trick) on **Eternal Student** (`@Etrnll0v`), and refresh `decode_systems` token once via `.venv/bin/python automation/youtube_bridge.py auth --channel decode_systems`.
    - Complete the one-time 15-second YouTube Studio UI update on `UCqhU754GdfiB-1IVQFmem6g` (Name → `Decode Systems`, Handle → `@decodesystems_in`, upload `decode_systems_avatar.png` + `decode_systems_banner.png`), then set `Dd3bUHJ73VU` to Public.
    - Produce **Episode #2** (`16:9` 6-min Deep Dive + paired 2-min Short hook per `docs/CHANNEL_DECODE_SYSTEMS.md`) to start stacking watch hours + subscribers together.
