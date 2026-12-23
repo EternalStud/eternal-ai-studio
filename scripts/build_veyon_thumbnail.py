@@ -18,7 +18,7 @@ def _data_uri(p: Path) -> str:
 
 
 def build_html() -> str:
-    lab_room_uri = _data_uri(ASSETS / "lab_mid_room.png")
+    lab_room_uri = _data_uri(ASSETS / "lab_students_active.png")
     lab_veyon_uri = _data_uri(ASSETS / "lab_top_veyon.png")
     return f"""<!doctype html>
 <html lang="en">
