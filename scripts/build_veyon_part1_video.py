@@ -48,6 +48,10 @@ BEAT_META = [
      "Configurator → General Tab → Method: Key file authentication चुनें → Apply!",
      "REAL DEMO • General → Key file authentication",
      "Teacher PC Step 4: Key File Auth Mode"),
+    ("v07b", "TEACHER & STUDENT • SERVICE TAB", "ULTRAVNC ✓",
+     "Service Tab → VNC server Plugin खाली हो तो Builtin VNC server (UltraVNC) ज़रूर चुनें!",
+     "REAL DEMO • Select Builtin VNC server (UltraVNC) → Apply!",
+     "Step 4B: Select Builtin UltraVNC Plugin"),
     ("v08", "TEACHER PC • STEP 5", "REAL DEMO",
      "Access Control Tab → Grant access to every authenticated user (default) चेक करें",
      "REAL DEMO • Verify Access Control", ""),
@@ -83,11 +87,12 @@ BEAT_META = [
 ]
 
 SCREEN_CLIPS = {
-    "v05": {"raw_s": 8.0,   "raw_e": 35.0,  "mode": "smart_center", "blur_pair_id": False, "spot_t": 23.7},
-    "v07": {"raw_s": 42.0,  "raw_e": 58.0,  "mode": "dialog_card",  "blur_pair_id": False, "spot_t": 45.0},
-    "v08": {"raw_s": 68.0,  "raw_e": 80.0,  "mode": "dialog_card",  "blur_pair_id": False, "spot_t": 75.0},
-    "v09": {"raw_s": 92.0,  "raw_e": 122.0, "mode": "dialog_card",  "blur_pair_id": True,  "spot_t": 118.5},
-    "v10": {"raw_s": 142.0, "raw_e": 359.0, "mode": "fullscreen",   "blur_pair_id": False, "spot_t": 353.0},
+    "v05":  {"raw_s": 8.0,   "raw_e": 35.0,  "mode": "smart_center", "blur_pair_id": False, "spot_t": 23.7},
+    "v07":  {"raw_s": 42.0,  "raw_e": 47.0,  "mode": "dialog_card",  "blur_pair_id": False, "spot_t": 45.0},
+    "v07b": {"raw_s": 47.0,  "raw_e": 57.5,  "mode": "dialog_card",  "blur_pair_id": False, "spot_t": 53.0},
+    "v08":  {"raw_s": 68.0,  "raw_e": 80.0,  "mode": "dialog_card",  "blur_pair_id": False, "spot_t": 75.0},
+    "v09":  {"raw_s": 92.0,  "raw_e": 122.0, "mode": "dialog_card",  "blur_pair_id": True,  "spot_t": 118.5},
+    "v10":  {"raw_s": 142.0, "raw_e": 359.0, "mode": "fullscreen",   "blur_pair_id": False, "spot_t": 353.0},
 }
 
 
@@ -193,6 +198,9 @@ def _render_anim(task: tuple[dict, dict]) -> str:
     beat, manifest = task
     bid = beat["id"]
     out_seg = SEGS_DIR / f"{bid}.mp4"
+    if out_seg.exists() and out_seg.stat().st_size > 50_000:
+        print(f"  CACHED ANIM {bid}", flush=True)
+        return str(out_seg)
     dur_s = beat["seg_dur_ms"] / 1000.0
     n_frames = max(1, int(round(dur_s * FPS)))
     t0_ms = beat["seg_start_ms"]
@@ -233,6 +241,10 @@ def _render_screens(manifest: dict) -> None:
             for b in manifest["beats"]:
                 if not b["is_screen"]: continue
                 bid = b["id"]; cfg = SCREEN_CLIPS[bid]
+                out_seg = SEGS_DIR / f"{bid}.mp4"
+                if out_seg.exists() and out_seg.stat().st_size > 50_000:
+                    print(f"  CACHED SCREEN {bid}", flush=True)
+                    continue
                 seg_s = b["seg_dur_ms"] / 1000.0
                 raw_len = cfg["raw_e"] - cfg["raw_s"]
                 hp = hud_dir / f"hud_{bid}.png"
@@ -245,7 +257,7 @@ def _render_screens(manifest: dict) -> None:
                     "-filter_complex", _screen_fc(cfg, 1, raw_len / seg_s, False),
                     "-map", "[outv]", "-t", f"{seg_s:.3f}",
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                    "-pix_fmt", "yuv420p", "-r", str(FPS), str(SEGS_DIR / f"{bid}.mp4"),
+                    "-pix_fmt", "yuv420p", "-r", str(FPS), str(out_seg),
                 ])
                 print(f"  DONE SCREEN {bid}: {raw_len:.1f}s -> {seg_s:.2f}s", flush=True)
         finally:
