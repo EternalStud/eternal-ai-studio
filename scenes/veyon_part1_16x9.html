@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Kohinoor Devanagari", sans-serif;
+    background: #060D1B; color: #FFFFFF;
+  }
+  body.hud-mode { background: transparent !important; }
+  body.hud-mode #bg-layer, body.hud-mode #stage { display: none !important; }
+
+  #bg-layer {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(circle at 78% 22%, rgba(34, 197, 94, 0.14) 0%, transparent 45%),
+      radial-gradient(circle at 18% 72%, rgba(56, 189, 248, 0.13) 0%, transparent 45%),
+      linear-gradient(145deg, #050B16 0%, #09172A 55%, #071222 100%);
+  }
+  #bg-layer::after {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  #stage { position: absolute; inset: 0; z-index: 1; }
+  .scene { position: absolute; inset: 0; display: none; overflow: hidden; }
+  .scene.active { display: block; }
+
+  /* Persistent HUD */
+  #hud { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+  .top-bar { position: absolute; top: 24px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; }
+  .pill-kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(7, 17, 34, 0.90); border: 2px solid rgba(34, 197, 94, 0.65);
+    font-size: 20px; font-weight: 900; letter-spacing: 0.9px; color: #86EFAC;
+    text-transform: uppercase; box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  }
+  .pill-dot { width: 10px; height: 10px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 12px #22C55E; }
+  .pill-right {
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(7, 17, 34, 0.90); border: 2px solid rgba(250, 204, 21, 0.65);
+    font-size: 19px; font-weight: 900; letter-spacing: 0.7px; color: #FDE047;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  }
+  #hud-callout {
+    display: none; position: absolute; left: 48px; bottom: 132px;
+    padding: 12px 24px; border-radius: 14px;
+    background: rgba(10, 22, 42, 0.95); border: 2px solid #FACC15;
+    color: #FDE047; font-size: 23px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+  }
+  body.hud-mode #hud-callout.show { display: inline-flex; align-items: center; gap: 10px; }
+
+  .caption-wrap { position: absolute; left: 86px; right: 86px; bottom: 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .caption-box {
+    max-width: 1640px; padding: 13px 30px; border-radius: 16px;
+    background: rgba(5, 11, 22, 0.92); border: 1.5px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    font-family: "Kohinoor Devanagari", -apple-system, sans-serif;
+    font-size: 30px; font-weight: 700; line-height: 1.32; color: #F8FAFC; text-align: center;
+  }
+  .progress-rail { width: 100%; height: 5px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #22C55E 0%, #FACC15 100%); box-shadow: 0 0 12px rgba(34,197,94,0.65); }
+
+  /* Reusable styles */
+  .title-main { font-size: 52px; font-weight: 900; letter-spacing: -1.1px; line-height: 1.08; text-shadow: 0 6px 24px rgba(0,0,0,0.7); }
+  .sub-main { font-size: 24px; font-weight: 600; color: #CBD5E1; margin-top: 8px; }
+  .green { color: #4ADE80; } .gold { color: #FACC15; } .sky { color: #38BDF8; } .red { color: #F87171; }
+
+  .win-box {
+    background: #F4F7FB; color: #0F172A; border-radius: 20px; overflow: hidden;
+    border: 2.5px solid #38BDF8; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .win-head {
+    background: linear-gradient(90deg, #0F2948 0%, #1E4976 100%); color: #FFF;
+    padding: 15px 24px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 23px; font-weight: 900;
+  }
+  .win-tag { padding: 5px 14px; border-radius: 999px; background: rgba(250,204,21,0.22); border: 1.5px solid #FACC15; color: #FDE047; font-size: 16px; font-weight: 900; }
+
+  .dark-card {
+    background: rgba(10, 22, 42, 0.92); border: 2.5px solid rgba(148,163,184,0.28);
+    border-radius: 22px; padding: 28px 32px; box-shadow: 0 22px 54px rgba(0,0,0,0.6);
+  }
+
+  .radio-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px; border-radius: 14px; background: #FFFFFF;
+    border: 2.5px solid #CBD5E1; font-size: 25px; font-weight: 800; color: #1E293B;
+  }
+  .chk-line {
+    display: flex; align-items: center; gap: 16px;
+    padding: 20px 24px; border-radius: 14px; font-size: 26px; font-weight: 800;
+    border: 2.5px solid #CBD5E1; background: #FFFFFF; color: #0F172A;
+  }
+  .chk-green { background: #ECFDF5; border-color: #16A34A; color: #065F46; }
+  .chk-red { background: #FEF2F2; border-color: #EF4444; color: #991B1B; }
+  .chk-dim { background: #F1F5F9; border-color: #CBD5E1; color: #64748B; }
+
+  .term {
+    background: #0A101D; border: 2.5px solid #38BDF8; border-radius: 18px;
+    overflow: hidden; font-family: "SF Mono", Menlo, monospace; color: #E2E8F0;
+    box-shadow: 0 20px 48px rgba(0,0,0,0.65);
+  }
+  .term-bar { background: #141E30; padding: 12px 20px; font-size: 18px; color: #94A3B8; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+  .dot-m { width: 12px; height: 12px; border-radius: 50%; }
+  .term-body { padding: 26px; font-size: 24px; line-height: 1.65; }
+
+  .v-wrap { position: absolute; left: 72px; right: 72px; top: 112px; bottom: 156px; display: flex; flex-direction: column; gap: 22px; }
+  .two-col { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: stretch; }
+  .three-col { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: stretch; }
+
+  /* V01 full bleed photo */
+  .bg-photo { position: absolute; inset: 0; overflow: hidden; }
+  .bg-photo img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.95) saturate(1.12); }
+  .bg-vig {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(5,11,22,0.82) 0%, rgba(5,11,22,0.28) 40%, rgba(5,11,22,0.42) 66%, rgba(5,11,22,0.92) 100%);
+  }
+
+  /* V14 / V15 monitor deck */
+  .mon-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .mon {
+    border-radius: 12px; padding: 10px 12px; background: #0D1E38;
+    border: 2px solid #334155; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .mon-scr {
+    flex: 1; border-radius: 8px; margin-bottom: 6px;
+    background: radial-gradient(circle at 50% 45%, #1D6FA5 0%, #0F3E6E 48%, #09203C 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 900; text-align: center; padding: 6px;
+  }
+  .mon-ft { display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; color: #CBD5E1; }
+
+  /* V16 troubleshoot grid */
+  .ts-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px; }
+  .ts-card {
+    padding: 26px 30px; border-radius: 20px; background: rgba(10,22,42,0.92);
+    border: 2.5px solid rgba(148,163,184,0.28); display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  }
+</style>
+</head>
+<body>
+  <div id="bg-layer"></div>
+  <div id="stage">
+
+    <!-- V01: Beginner Welcome Hero -->
+    <section class="scene" id="sc-v01">
+      <div class="bg-photo"><img id="v01-img" src="../build/veyon_ict_lab/assets/lab_mid_room.png" /></div>
+      <div class="bg-vig"></div>
+      <div style="position:absolute;left:90px;right:90px;top:155px;text-align:center;">
+        <div style="display:inline-block;padding:10px 26px;border-radius:999px;background:rgba(250,204,21,0.18);border:2px solid #FACC15;color:#FDE047;font-size:24px;font-weight:900;letter-spacing:1.2px;margin-bottom:22px;">SMART ICT LAB SERIES • PART 1</div>
+        <div class="title-main" style="font-size:74px;">VEYON <span class="green">MASTER</span> SETUP</div>
+        <div class="sub-main" style="font-size:34px;color:#E2E8F0;font-weight:800;">Complete Beginner Guide — Teacher PC + Every Student PC</div>
+      </div>
+      <div style="position:absolute;left:50%;bottom:164px;transform:translateX(-50%);display:flex;gap:26px;" id="v01-pills">
+        <div class="dark-card" style="padding:18px 34px;text-align:center;border-color:#22C55E;"><div style="font-size:44px;font-weight:900;" class="green">CLICK BY CLICK</div><div style="font-size:18px;color:#94A3B8;font-weight:800;margin-top:4px;">ZERO ASSUMPTIONS</div></div>
+        <div class="dark-card" style="padding:18px 34px;text-align:center;border-color:#FACC15;"><div style="font-size:44px;font-weight:900;" class="gold">₹0 FREE</div><div style="font-size:18px;color:#94A3B8;font-weight:800;margin-top:4px;">OPEN-SOURCE</div></div>
+      </div>
+    </section>
+
+    <!-- V02: Pre-Check 1 (Same LAN + Private Network) -->
+    <section class="scene" id="sc-v02">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">PRE-CHECK 1: <span class="gold">SAME LAN</span> + <span class="green">PRIVATE NETWORK</span></div>
+          <div class="sub-main">Public Network par Windows firewall Veyon ko block kar deta hai!</div>
+        </div>
+        <div class="two-col">
+          <div class="dark-card" style="display:flex;flex-direction:column;justify-content:center;gap:24px;text-align:center;">
+            <div style="font-size:28px;font-weight:900;" class="sky">1. SAME ROUTER / SWITCH</div>
+            <div style="padding:22px;border-radius:16px;background:#0F1E36;border:2px solid #38BDF8;font-size:26px;font-weight:800;">Teacher PC ── Cat6 LAN ── 16-Port Switch</div>
+            <div style="font-size:24px;font-weight:800;" class="green">↓ All 14 Student PCs wired to same switch ↓</div>
+            <div style="font-size:20px;color:#94A3B8;font-weight:700;">No separate VLAN / Hotspot / Mobile Wi-Fi!</div>
+          </div>
+          <div class="win-box" style="display:flex;flex-direction:column;">
+            <div class="win-head"><span>Windows Settings → Network &amp; internet → Ethernet</span><span class="win-tag">EVERY PC</span></div>
+            <div style="padding:32px;display:flex;flex-direction:column;gap:20px;flex:1;justify-content:center;">
+              <div style="font-size:24px;font-weight:900;color:#334155;">Network profile type:</div>
+              <div class="radio-row" id="v02-pub"><span>○ Public network (Recommended?)</span><span style="color:#DC2626;font-size:20px;">BLOCKS VEYON ✕</span></div>
+              <div class="radio-row" id="v02-priv"><span>● Private network</span><span style="color:#16A34A;font-size:21px;">REQUIRED ✓</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V03: Pre-Check 2 (Rename PC + cmd hostname/ipconfig) -->
+    <section class="scene" id="sc-v03">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">PRE-CHECK 2: <span class="sky">RENAME</span> STUDENT PCs &amp; CHECK IP</div>
+          <div class="sub-main">Har PC ko clean naam dein — Restart ke baad naam active hota hai</div>
+        </div>
+        <div class="two-col">
+          <div class="win-box" style="display:flex;flex-direction:column;">
+            <div class="win-head"><span>This PC (Right-Click) → Properties → Rename this PC</span><span class="win-tag">STEP A</span></div>
+            <div style="padding:32px;display:flex;flex-direction:column;gap:20px;flex:1;justify-content:center;">
+              <div style="font-size:21px;font-weight:800;color:#475569;">Enter new computer name:</div>
+              <div style="padding:18px 24px;border-radius:12px;background:#EFF6FF;border:3px solid #2563EB;font-size:40px;font-weight:900;color:#1E3A8A;font-family:monospace;" id="v03-name">PC_Lab_01</div>
+              <div style="font-size:22px;font-weight:700;color:#334155;">PC_Lab_01 → PC_Lab_02 → … → PC_Lab_14</div>
+              <div style="padding:14px 20px;border-radius:12px;background:#FEF3C7;border:2px solid #F59E0B;font-size:22px;font-weight:900;color:#92400E;">⚠️ Click "Restart now" after renaming!</div>
+            </div>
+          </div>
+          <div class="term" style="display:flex;flex-direction:column;">
+            <div class="term-bar"><span class="dot-m" style="background:#EF4444;"></span><span class="dot-m" style="background:#F59E0B;"></span><span class="dot-m" style="background:#22C55E;"></span><span style="margin-left:8px;">Win + R → cmd (Command Prompt)</span></div>
+            <div class="term-body" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;">
+              <div><span class="sky">C:\&gt;</span> hostname</div>
+              <div class="green" style="font-weight:900;" id="v03-host">PC_Lab_01</div>
+              <div style="margin-top:12px;"><span class="sky">C:\&gt;</span> ipconfig</div>
+              <div style="color:#FDE047;font-weight:800;" id="v03-ip">IPv4 Address. . . : 192.168.1.101</div>
+              <div style="color:#94A3B8;font-size:19px;">(Note down name &amp; IP in a notebook!)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V04: Download veyon.io + USB Pen Drive -->
+    <section class="scene" id="sc-v04">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">TEACHER PC STEP 1: <span class="green">DOWNLOAD</span> FROM VEYON.IO</div>
+          <div class="sub-main">Sirf ek 16 MB setup file download karein aur USB Pen Drive mein copy rakh lein</div>
+        </div>
+        <div class="two-col">
+          <div class="win-box" style="display:flex;flex-direction:column;">
+            <div class="win-head"><span>https://veyon.io/en/download/</span><span class="win-tag">FREE &amp; OPEN-SOURCE</span></div>
+            <div style="padding:36px;display:flex;flex-direction:column;gap:22px;flex:1;justify-content:center;align-items:center;text-align:center;">
+              <div style="font-size:38px;font-weight:900;color:#0F172A;">Veyon 4.x for Windows (64-bit)</div>
+              <div style="padding:20px 32px;border-radius:14px;background:#16A34A;color:#FFF;font-size:28px;font-weight:900;box-shadow:0 10px 26px rgba(22,163,74,0.4);" id="v04-dl">⬇ Download win64-setup.exe (~16 MB)</div>
+              <div style="font-size:21px;color:#475569;font-weight:700;">Use 32-bit ONLY on very old 32-bit Windows PCs</div>
+            </div>
+          </div>
+          <div class="dark-card" style="display:flex;flex-direction:column;justify-content:center;gap:24px;border-color:#FACC15;">
+            <div style="font-size:32px;font-weight:900;" class="gold">🔌 PREPARE 1 USB PEN DRIVE</div>
+            <div style="padding:22px;border-radius:14px;background:#0F1D36;border:2px solid #38BDF8;font-size:24px;font-weight:800;">
+              <div>1. veyon-4.x-win64-setup.exe  <span class="green">✓</span></div>
+              <div style="margin-top:12px;color:#94A3B8;">2. public_key.pem  (Add in Step 6!)</div>
+            </div>
+            <div style="font-size:22px;color:#CBD5E1;font-weight:600;">Isi ek pen drive se poore lab ke 14 Student PCs 20 min mein ready ho jayenge!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V06: Teacher PC Choose Components (KEEP Veyon Master CHECKED) -->
+    <section class="scene" id="sc-v06">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">STEP 3: <span class="gold">CHOOSE COMPONENTS</span> (TEACHER PC)</div>
+          <div class="sub-main">Teacher PC par Veyon Service + Veyon Master DONO TICK rehna zaroori hai!</div>
+        </div>
+        <div class="two-col" style="max-width:1460px;margin:0 auto;width:100%;">
+          <div class="win-box" style="display:flex;flex-direction:column;">
+            <div class="win-head"><span>Veyon Setup — Choose Components</span><span class="win-tag">TEACHER PC</span></div>
+            <div style="padding:32px;display:flex;flex-direction:column;gap:20px;flex:1;justify-content:center;">
+              <div class="chk-line chk-green">☑ Veyon Service <span style="margin-left:auto;font-size:19px;">REQUIRED ✓</span></div>
+              <div class="chk-line chk-green" id="v06-master">☑ Veyon Master <span style="margin-left:auto;font-size:19px;">KEEP CHECKED ✓</span></div>
+              <div class="chk-line chk-dim">☐ Interception Driver <span style="margin-left:auto;font-size:19px;">LEAVE EMPTY</span></div>
+            </div>
+          </div>
+          <div class="dark-card" style="display:flex;flex-direction:column;justify-content:center;gap:24px;">
+            <div style="font-size:32px;font-weight:900;" class="green">FINISH SCREEN</div>
+            <div style="padding:22px;border-radius:14px;background:rgba(6,78,59,0.45);border:2px solid #22C55E;font-size:25px;font-weight:800;">
+              ☑ Run Veyon Configurator now
+            </div>
+            <div style="font-size:24px;color:#CBD5E1;font-weight:700;">Click <span class="gold">Install</span> → wait 10 sec → click <span class="green">Finish</span>!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V11: Student PC Step 1 (USB + UNCHECK Veyon Master!) -->
+    <section class="scene" id="sc-v11">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">STUDENT PC STEP 1: <span class="red">UNCHECK</span> VEYON MASTER!</div>
+          <div class="sub-main">Har Student PC par sirf Veyon Service install karein — Master bilkul nahi!</div>
+        </div>
+        <div class="two-col" style="max-width:1520px;margin:0 auto;width:100%;">
+          <div class="dark-card" style="display:flex;flex-direction:column;justify-content:center;gap:20px;border-color:#FACC15;">
+            <div style="font-size:30px;font-weight:900;" class="gold">🔌 USB PEN DRIVE FILES</div>
+            <div style="padding:18px 22px;border-radius:12px;background:#0F1E36;border:2px solid #38BDF8;font-size:23px;font-weight:800;">1. veyon-4.x-win64-setup.exe</div>
+            <div style="padding:18px 22px;border-radius:12px;background:#0F1E36;border:2px solid #22C55E;font-size:23px;font-weight:800;">2. IctLab_public_key.pem</div>
+            <div style="font-size:20px;color:#FCA5A5;font-weight:800;">🚫 private_key.pem is NEVER copied!</div>
+          </div>
+          <div class="win-box" style="display:flex;flex-direction:column;">
+            <div class="win-head"><span>Veyon Setup — Choose Components</span><span class="win-tag">STUDENT PC</span></div>
+            <div style="padding:32px;display:flex;flex-direction:column;gap:20px;flex:1;justify-content:center;">
+              <div class="chk-line chk-green">☑ Veyon Service <span style="margin-left:auto;font-size:19px;">KEEP CHECKED ✓</span></div>
+              <div class="chk-line chk-red" id="v11-uncheck">☒ Veyon Master <span style="margin-left:auto;font-size:19px;">UNCHECK THIS ✕</span></div>
+              <div style="font-size:20px;font-weight:800;color:#991B1B;text-align:center;">So students cannot control any PC!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V12: Student PC Step 2 (Import Public Key + Apply) -->
+    <section class="scene" id="sc-v12">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">STUDENT PC STEP 2: <span class="gold">IMPORT PUBLIC KEY</span></div>
+          <div class="sub-main">General → Key file authentication → Authentication keys → Import key</div>
+        </div>
+        <div class="three-col">
+          <div class="dark-card" id="v12-c1" style="display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center;">
+            <div style="font-size:22px;font-weight:900;" class="sky">2A. GENERAL TAB</div>
+            <div style="font-size:29px;font-weight:900;">Authentication Method</div>
+            <div style="padding:16px;border-radius:12px;background:#064E3B;border:2px solid #22C55E;font-size:22px;font-weight:900;color:#86EFAC;">Key file authentication ✓</div>
+          </div>
+          <div class="dark-card" id="v12-c2" style="display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center;">
+            <div style="font-size:22px;font-weight:900;" class="gold">2B. IMPORT KEY</div>
+            <div style="font-size:52px;">🔑</div>
+            <div style="padding:16px;border-radius:12px;background:#0F1E36;border:2px dashed #FACC15;font-size:22px;font-weight:900;color:#FDE047;">IctLab_public_key.pem</div>
+            <div style="font-size:20px;color:#CBD5E1;font-weight:700;">Use same name as Teacher PC → OK</div>
+          </div>
+          <div class="dark-card" id="v12-c3" style="display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center;">
+            <div style="font-size:22px;font-weight:900;" class="green">2C. APPLY &amp; RESTART</div>
+            <div style="padding:18px;border-radius:14px;background:#16A34A;color:#FFF;font-size:28px;font-weight:900;">Click Apply ✓</div>
+            <div style="font-size:22px;color:#86EFAC;font-weight:800;">Restart Veyon Service → YES</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V13: Student PC Step 3 (services.msc + Firewall TCP 11100) -->
+    <section class="scene" id="sc-v13">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">STUDENT PC STEP 3: <span class="green">30-SEC VERIFICATION</span></div>
+          <div class="sub-main">Dono green check karte hi yeh PC Teacher Desk par live dikhne lagega!</div>
+        </div>
+        <div class="two-col">
+          <div class="win-box" style="display:flex;flex-direction:column;">
+            <div class="win-head"><span>Win + R → services.msc</span><span class="win-tag">SERVICE CHECK</span></div>
+            <div style="padding:36px;display:flex;flex-direction:column;gap:20px;flex:1;justify-content:center;">
+              <div style="padding:24px;border-radius:14px;background:#ECFDF5;border:2.5px solid #16A34A;display:flex;justify-content:space-between;align-items:center;">
+                <div><div style="font-size:28px;font-weight:900;color:#065F46;">Veyon Service</div><div style="font-size:19px;color:#047857;font-weight:700;">Startup Type: Automatic</div></div>
+                <div style="padding:10px 20px;border-radius:10px;background:#16A34A;color:#FFF;font-size:22px;font-weight:900;">RUNNING ✓</div>
+              </div>
+              <div style="font-size:20px;color:#475569;font-weight:700;">If stopped: Right-Click → Start</div>
+            </div>
+          </div>
+          <div class="dark-card" style="display:flex;flex-direction:column;justify-content:center;gap:22px;text-align:center;border-color:#22C55E;">
+            <div style="font-size:22px;font-weight:900;" class="sky">WINDOWS DEFENDER FIREWALL</div>
+            <div style="font-size:66px;font-weight:900;line-height:1;" class="green">PORT 11100</div>
+            <div style="padding:16px 26px;border-radius:14px;background:rgba(6,78,59,0.5);border:2px solid #22C55E;font-size:24px;font-weight:900;color:#86EFAC;">TCP INBOUND • PRIVATE ALLOWED ✓</div>
+            <div style="font-size:20px;color:#CBD5E1;font-weight:700;">Repeat Steps 1–3 on all remaining Student PCs!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V14: First Launch of Veyon Master (Blank Screen Fix!) -->
+    <section class="scene" id="sc-v14">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">OPEN VEYON MASTER: <span class="gold">FIRST-TIME BLANK FIX</span></div>
+          <div class="sub-main">Bottom-left "Locations &amp; computers" click karke apne Lab par TICK lagayein!</div>
+        </div>
+        <div class="two-col" style="grid-template-columns: 0.42fr 1.58fr; gap: 22px;">
+          <div class="dark-card" style="display:flex;flex-direction:column;gap:18px;border-color:#FACC15;">
+            <div style="font-size:22px;font-weight:900;" class="gold">Locations &amp; computers</div>
+            <div style="padding:16px;border-radius:12px;background:#064E3B;border:2.5px solid #22C55E;font-size:24px;font-weight:900;color:#FFF;" id="v14-chk">☑ ICT Lab (14 PCs)</div>
+            <div style="font-size:19px;color:#CBD5E1;font-weight:700;" id="v14-hint">← Tick checkbox here!</div>
+          </div>
+          <div class="mon-grid" id="v14-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V15: Daily 4 Essential Buttons -->
+    <section class="scene" id="sc-v15">
+      <div class="v-wrap">
+        <div style="display:flex;gap:12px;padding:12px 18px;border-radius:16px;background:rgba(10,22,42,0.95);border:2px solid rgba(148,163,184,0.3);">
+          <div id="vb15-demo" style="flex:1;text-align:center;padding:13px;border-radius:12px;font-size:22px;font-weight:900;">1. 🖥 DEMO BROADCAST</div>
+          <div id="vb15-lock" style="flex:1;text-align:center;padding:13px;border-radius:12px;font-size:22px;font-weight:900;">2. 🔒 LOCK ALL</div>
+          <div id="vb15-ctrl" style="flex:1;text-align:center;padding:13px;border-radius:12px;font-size:22px;font-weight:900;">3. 🎮 REMOTE CTRL</div>
+          <div id="vb15-pwr" style="flex:1;text-align:center;padding:13px;border-radius:12px;font-size:22px;font-weight:900;">4. ⏻ POWER DOWN</div>
+        </div>
+        <div class="mon-grid" id="v15-grid"></div>
+      </div>
+    </section>
+
+    <!-- V16: Troubleshooting 4 Fixes -->
+    <section class="scene" id="sc-v16">
+      <div class="v-wrap">
+        <div style="text-align:center;">
+          <div class="title-main">OFFLINE / RED ICON? <span class="gold">4 QUICK FIXES</span></div>
+          <div class="sub-main">99% connectivity errors in 4 simple checks se 1 minute mein fix ho jaate hain</div>
+        </div>
+        <div class="ts-grid">
+          <div class="ts-card" id="ts-0"><div style="font-size:28px;font-weight:900;" class="sky">1. Ping Hostname Check</div><div style="font-size:22px;font-family:monospace;color:#86EFAC;">cmd → ping PC_Lab_01</div><div style="font-size:20px;color:#94A3B8;font-weight:600;">No reply? Check LAN cable or use PC's IPv4 address</div></div>
+          <div class="ts-card" id="ts-1"><div style="font-size:28px;font-weight:900;" class="gold">2. Private Network Check</div><div style="font-size:22px;color:#F8FAFC;font-weight:800;">Both PCs → Private Network</div><div style="font-size:20px;color:#94A3B8;font-weight:600;">Public network silently blocks Veyon connections</div></div>
+          <div class="ts-card" id="ts-2"><div style="font-size:28px;font-weight:900;" class="green">3. Firewall Port 11100</div><div style="font-size:22px;color:#F8FAFC;font-weight:800;">Allow TCP Port 11100 (Private)</div><div style="font-size:20px;color:#94A3B8;font-weight:600;">Also confirm Veyon Service is Running in services.msc</div></div>
+          <div class="ts-card" id="ts-3"><div style="font-size:28px;font-weight:900;" class="red">4. "Authentication Failed"?</div><div style="font-size:22px;color:#F8FAFC;font-weight:800;">Re-import public_key.pem + Apply</div><div style="font-size:20px;color:#94A3B8;font-weight:600;">Key name must match Teacher PC key name exactly!</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- V17: Outro & Teaser Part 2 -->
+    <section class="scene" id="sc-v17">
+      <div class="v-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;">
+        <div style="border-radius:22px;overflow:hidden;border:3px solid #22C55E;box-shadow:0 22px 54px rgba(0,0,0,0.65);height:460px;">
+          <img src="../build/veyon_ict_lab/assets/lab_top_veyon.png" style="width:100%;height:100%;object-fit:cover;" />
+        </div>
+        <div class="dark-card" style="display:flex;flex-direction:column;gap:22px;border-color:#FACC15;text-align:center;">
+          <div style="font-size:22px;font-weight:900;" class="green">PART 1 COMPLETE ✓</div>
+          <div style="font-size:44px;font-weight:900;line-height:1.12;">Next: <span class="sky">Part 2</span><br>Free OpenDNS Filter!</div>
+          <div style="font-size:22px;color:#CBD5E1;font-weight:600;">Telegram Support: t.me/eternalstudentcode</div>
+          <div id="v17-cta" style="padding:20px;border-radius:16px;background:linear-gradient(90deg,#16A34A,#22C55E);color:#052E16;font-size:29px;font-weight:900;box-shadow:0 0 32px rgba(34,197,94,0.45);">ETERNAL STUDENT • SUBSCRIBE ✓</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="hud">
+    <div class="top-bar">
+      <div class="pill-kicker"><span class="pill-dot"></span><span id="hud-kicker">VEYON PART 1</span></div>
+      <div class="pill-right" id="hud-right">ETERNAL STUDENT</div>
+    </div>
+    <div id="hud-callout"></div>
+    <div class="caption-wrap">
+      <div class="caption-box" id="hud-cap"></div>
+      <div class="progress-rail"><div class="progress-bar" id="hud-prog"></div></div>
+    </div>
+  </div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+if (params.get("hud") === "1") document.body.classList.add("hud-mode");
+
+(function buildGrids() {
+  ["v14-grid", "v15-grid"].forEach((gid) => {
+    const g = document.getElementById(gid);
+    for (let i = 0; i < 15; i++) {
+      const nm = i === 0 ? "TEACHER PC" : `PC_Lab_${String(i).padStart(2, "0")}`;
+      const el = document.createElement("div");
+      el.className = "mon"; el.id = `${gid}-${i}`;
+      el.innerHTML = `<div class="mon-scr" id="${gid}-s-${i}">${i === 0 ? "MASTER" : "Win 11"}</div>
+        <div class="mon-ft"><span>${nm}</span><span id="${gid}-d-${i}" class="green">●</span></div>`;
+      g.appendChild(el);
+    }
+  });
+})();
+
+let DOC = { total_ms: 10000, beats: [] };
+function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+function easeOut(t) { return 1 - Math.pow(1 - clamp(t), 3); }
+
+window.initDoc = function(m) { DOC = m || DOC; };
+window.seekToMs = function(ms) {
+  const beats = DOC.beats || [];
+  let active = beats[beats.length - 1];
+  for (const b of beats) {
+    if (ms >= b.start_ms && ms <= b.end_ms + 320) { active = b; break; }
+  }
+  if (!active) return;
+  const p = clamp((ms - active.start_ms) / Math.max(1, active.end_ms - active.start_ms));
+  const tSec = ms / 1000.0;
+
+  document.getElementById("hud-kicker").textContent = active.kicker || "VEYON PART 1";
+  document.getElementById("hud-right").textContent = active.badge || "ETERNAL STUDENT";
+  document.getElementById("hud-cap").textContent = active.cap || "";
+  document.getElementById("hud-prog").style.width = `${(clamp(ms / Math.max(1, DOC.total_ms)) * 100).toFixed(2)}%`;
+
+  const co = document.getElementById("hud-callout");
+  if (active.callout) { co.textContent = active.callout; co.classList.add("show"); } else { co.classList.remove("show"); }
+
+  if (document.body.classList.contains("hud-mode")) return;
+
+  document.querySelectorAll(".scene").forEach(s => s.classList.remove("active"));
+  const sc = document.getElementById(`sc-${active.id}`);
+  if (sc) sc.classList.add("active");
+
+  if (active.id === "v01") {
+    document.getElementById("v01-img").style.transform = `scale(${(1 + 0.08 * p).toFixed(4)})`;
+    document.getElementById("v01-pills").style.opacity = easeOut(p * 3).toFixed(3);
+  } else if (active.id === "v02") {
+    const priv = p > 0.45;
+    document.getElementById("v02-pub").style.borderColor = priv ? "#CBD5E1" : "#EF4444";
+    document.getElementById("v02-pub").style.opacity = priv ? "0.5" : "1";
+    document.getElementById("v02-priv").style.borderColor = priv ? "#16A34A" : "#CBD5E1";
+    document.getElementById("v02-priv").style.background = priv ? "#ECFDF5" : "#FFFFFF";
+  } else if (active.id === "v03") {
+    const n = Math.min(14, Math.max(1, Math.floor(p * 14) + 1));
+    const nm = `PC_Lab_${String(n).padStart(2, "0")}`;
+    document.getElementById("v03-name").textContent = nm;
+    document.getElementById("v03-host").textContent = nm;
+    document.getElementById("v03-ip").textContent = `IPv4 Address. . . : 192.168.1.${100 + n}`;
+  } else if (active.id === "v04") {
+    const pulse = 1 + 0.03 * Math.sin(tSec * 5.5);
+    document.getElementById("v04-dl").style.transform = `scale(${pulse.toFixed(4)})`;
+  } else if (active.id === "v06") {
+    const pulse = 1 + 0.02 * Math.sin(tSec * 6);
+    document.getElementById("v06-master").style.transform = `scale(${pulse.toFixed(4)})`;
+  } else if (active.id === "v11") {
+    const pulse = 1 + 0.025 * Math.sin(tSec * 6);
+    document.getElementById("v11-uncheck").style.transform = `scale(${pulse.toFixed(4)})`;
+  } else if (active.id === "v12") {
+    ["v12-c1", "v12-c2", "v12-c3"].forEach((id, i) => {
+      const k = clamp((p - i * 0.25) / 0.18);
+      const el = document.getElementById(id);
+      el.style.borderColor = k > 0.2 ? "#22C55E" : "rgba(148,163,184,0.28)";
+      el.style.transform = `translateY(${((1 - easeOut(k)) * 16).toFixed(1)}px)`;
+    });
+  } else if (active.id === "v14") {
+    const ticked = p > 0.35;
+    document.getElementById("v14-chk").textContent = ticked ? "☑ ICT Lab (14 PCs)" : "☐ ICT Lab (14 PCs)";
+    document.getElementById("v14-chk").style.background = ticked ? "#064E3B" : "#1E293B";
+    document.getElementById("v14-hint").textContent = ticked ? "✓ All 14 Live Screens Loaded!" : "← Click checkbox here!";
+    for (let i = 0; i < 15; i++) {
+      const on = ticked && p > 0.38 + i * 0.03;
+      const scr = document.getElementById(`v14-grid-s-${i}`);
+      const m = document.getElementById(`v14-grid-${i}`);
+      m.style.opacity = on ? "1" : "0.14";
+      m.style.borderColor = on ? (i === 0 ? "#FACC15" : "#22C55E") : "#334155";
+      scr.textContent = on ? (i === 0 ? "MASTER" : "Win 11 Live") : "—";
+    }
+  } else if (active.id === "v15") {
+    let mode = "demo";
+    if (p >= 0.78) mode = "pwr";
+    else if (p >= 0.54) mode = "ctrl";
+    else if (p >= 0.30) mode = "lock";
+    const map = { demo: "vb15-demo", lock: "vb15-lock", ctrl: "vb15-ctrl", pwr: "vb15-pwr" };
+    Object.entries(map).forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      const on = k === mode;
+      el.style.background = on ? (k === "pwr" ? "#DC2626" : k === "lock" ? "#D97706" : "#16A34A") : "rgba(30,41,59,0.85)";
+      el.style.color = on ? "#FFFFFF" : "#94A3B8";
+    });
+    for (let i = 0; i < 15; i++) {
+      const scr = document.getElementById(`v15-grid-s-${i}`);
+      const m = document.getElementById(`v15-grid-${i}`);
+      const dt = document.getElementById(`v15-grid-d-${i}`);
+      if (mode === "demo") {
+        scr.style.background = "linear-gradient(135deg,#065F46,#15803D)";
+        scr.textContent = i === 0 ? "BROADCAST" : "📺 TEACHER";
+        m.style.borderColor = "#4ADE80"; dt.style.color = "#4ADE80";
+      } else if (mode === "lock") {
+        scr.style.background = i === 0 ? "linear-gradient(135deg,#0C4A6E,#065F46)" : "linear-gradient(135deg,#78350F,#451A03)";
+        scr.textContent = i === 0 ? "LOCKED ALL" : "🔒 LOCKED";
+        m.style.borderColor = "#F59E0B"; dt.style.color = "#FACC15";
+      } else if (mode === "ctrl") {
+        const foc = i === 7;
+        scr.style.background = foc ? "linear-gradient(135deg,#0369A1,#0284C7)" : "radial-gradient(circle,#1D6FA5,#09203C)";
+        scr.textContent = foc ? "🎮 Lab07" : (i === 0 ? "REMOTE" : "Win 11");
+        m.style.borderColor = foc ? "#38BDF8" : "#334155"; dt.style.color = "#38BDF8";
+      } else {
+        scr.style.background = i === 0 ? "#7F1D1D" : "#05070B";
+        scr.textContent = i === 0 ? "SHUTDOWN" : "OFF";
+        m.style.borderColor = i === 0 ? "#EF4444" : "#1E293B"; dt.style.color = "#64748B";
+      }
+    }
+  } else if (active.id === "v16") {
+    [0, 1, 2, 3].forEach((i) => {
+      const k = clamp((p - i * 0.2) / 0.16);
+      const el = document.getElementById(`ts-${i}`);
+      el.style.borderColor = k > 0.2 ? "#22C55E" : "rgba(148,163,184,0.28)";
+      el.style.opacity = Math.max(0.28, easeOut(k)).toFixed(3);
+    });
+  } else if (active.id === "v17") {
+    const pulse = 1 + 0.025 * Math.sin(tSec * 6);
+    document.getElementById("v17-cta").style.transform = `scale(${pulse.toFixed(4)})`;
+  }
+};
+</script>
+</body>
+</html>
